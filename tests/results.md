@@ -276,3 +276,19 @@ Points mineurs reportés :
 - `SKILL.md` parle d'un délai d'outil de plus de 600 secondes, que Claude Code
   n'a pas : lancer en arrière-plan.
 - Les dossiers de journaux `vibe-run-*` restent dans le dossier temporaire.
+
+## Voie CLI : points mineurs corrigés (2026-12-01)
+
+Les six points ci-dessus sont corrigés. Nouveaux cas `openended`, `buildtest`,
+`nulls`, `cleanup`, `nocr` et `workdir` : 25 cas par script. `openended`, `cleanup`
+(bash et PowerShell), `nulls` et `nocr` (bash) échouaient avant la correction ;
+`buildtest`, `workdir` et `nulls` en PowerShell passaient déjà et servent de
+garde-fous.
+
+- Un interpréteur ou un shell n'est ouvert qu'avec un script ou un module ; les
+  lanceurs et les outils sans sous-commande sont refusés. `make` seul reste permis.
+- La fausse CLI PowerShell est lancée comme un programme à part (`fake-vibe.cmd`).
+- Chaque lancement efface les journaux de plus de 7 jours qu'un lancement précédent
+  a écrits.
+- La phrase de `SKILL.md` sur le lancement en arrière-plan n'est éprouvée par aucun
+  scénario.

@@ -69,8 +69,8 @@ En contradiction, chaque objection reçoit dans le brief suivant « accepté » 
 
 ## Par la CLI
 
-Lance le script **en arrière-plan** (ou avec un délai d'outil de plus de 600
-secondes), jamais `vibe` directement :
+Lance le script **en arrière-plan** (il peut durer 10 minutes, le maximum d'un
+outil au premier plan), jamais `vibe` directement :
 
 ```bash
 bash <skill>/scripts/run-vibe.sh "<worktree>" <tache> NNN [--allow "<commande>"] [--resume <session>]

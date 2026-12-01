@@ -39,7 +39,7 @@ l'utilisateur, sans contourner la politique.
 | `REFUS: n` | actions refusées par la CLI | chaque ligne nomme l'outil, pas la commande : celle-ci se lit dans « Points non faits », à titre de déclaration |
 | `REFUS: inconnu` | aucun journal lisible | ne vaut pas zéro |
 | `VERSION: … (non essayée…)` | messages et options ont pu changer | avant de croire `REFUS: 0`, vérifier le journal |
-| `JOURNAUX` | dossier hors du worktree | ne pas lire `stdout.txt` ni `session/` en entier |
+| `JOURNAUX` | dossier hors du worktree, effacé par un lancement ultérieur après 7 jours | ne pas lire `stdout.txt` ni `session/` en entier |
 
 Le script refuse de lancer si la réponse du même numéro existe déjà.
 
@@ -54,9 +54,14 @@ grossit avec la session. Le script repose les droits à chaque fois.
 
 - Écris-la dans le brief exactement comme tu la passes à `--allow`. Vibe l'essaie
   sinon sous une autre forme (`cd … && …`), qui est refusée.
-- Le script refuse un interpréteur seul, une commande finissant par `-c`, `-m`, `-e`
-  ou `-Command`, et les caractères `" \ ; & | < > $`, l'accent grave et le saut de
-  ligne. Écris les chemins Windows avec `/`.
+- Un interpréteur n'est accepté qu'avec ce qu'il exécute : `python -m <module>` ou
+  `python <script>.py`, `node --test` ou `node <script>.js`, `bash <script>.sh`,
+  `powershell -NoProfile -File <script>.ps1` (de même `ruby`, `perl`).
+- Le script refuse aussi les lanceurs (`cmd`, `env`, `sudo`, `xargs`, `wsl`,
+  `iex`…), `git`, `npm`, `uv`, `cargo`, `docker`… sans sous-commande, une commande
+  finissant par `-c`, `-m`, `-e` ou `-Command`, les caractères `" \ ; & | < > $`,
+  l'accent grave et le saut de ligne. Écris les chemins Windows avec `/`.
+- Ces refus sont un garde-fou contre les ouvertures trop larges, pas un bac à sable.
 - Elle vaut comme **préfixe** : `python -m unittest` a aussi laissé passer
   `python -m unittest discover -s <dossier extérieur>`.
 - L'ouvrir, c'est exécuter le code de Vibe avec les droits de l'utilisateur, sans

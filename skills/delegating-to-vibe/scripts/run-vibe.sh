@@ -31,18 +31,45 @@ if [ -n "$has_allow" ]; then
   for c in '"' '\' ';' '&' '|' '<' '>' '$' '`' $'\n' $'\r'; do
     [[ $allow != *"$c"* ]] || stop "caractère interdit dans la commande ouverte : $allow"
   done
-  read -ra words <<<"$allow"
+  read -ra words <<<"$(printf '%s' "$allow" | tr 'A-Z' 'a-z')"
   [ ${#words[@]} -gt 0 ] || stop "commande ouverte vide"
-  first=$(printf '%s' "${words[0]##*/}" | tr 'A-Z' 'a-z')
-  last=$(printf '%s' "${words[${#words[@]} - 1]}" | tr 'A-Z' 'a-z')
-  if [ ${#words[@]} -eq 1 ]; then
-    case ${first%.exe} in
-      python|python3|py|node|bash|sh|cmd|powershell|pwsh) stop "interpréteur seul refusé : $allow" ;;
-    esac
-  fi
-  case $last in
+  first=${words[0]##*/}
+  first=${first%.exe}
+  case ${words[${#words[@]} - 1]} in
     -c|-m|-e|-command) stop "commande ouverte sans fin déterminée : $allow" ;;
   esac
+  # Un lanceur exécute ce qu'on lui donne ensuite.
+  case $first in
+    env|xargs|sudo|doas|eval|exec|call|start|start-process|iex|invoke-expression|cmd|wsl|ssh)
+      stop "lanceur de commandes refusé : $allow" ;;
+  esac
+  # Seuls, ces outils ouvriraient toutes leurs sous-commandes.
+  if [ ${#words[@]} -eq 1 ]; then
+    case $first in
+      git|npm|npx|pnpm|yarn|pip|pip3|uv|uvx|cargo|dotnet|go|docker|deno|bun|winget|choco)
+        stop "sous-commande attendue : $allow" ;;
+    esac
+  fi
+  # Un interpréteur n'est ouvert qu'avec ce qu'il exécute : la suite ne peut plus être
+  # que des arguments de ce script ou de ce module.
+  second=${words[1]-}
+  target=
+  case $first in
+    python|python[0-9]*|py)
+      if [ "$second" = -m ]; then [[ ${words[2]-} == [a-z_]* ]] && target=1
+      elif [[ $second == [!-]*.py ]]; then target=1
+      fi ;;
+    node) [[ $second == --test || $second == [!-]*.js || $second == [!-]*.mjs || $second == [!-]*.cjs ]] && target=1 ;;
+    bash|sh) [[ $second == [!-]*.sh ]] && target=1 ;;
+    ruby) [[ $second == [!-]*.rb ]] && target=1 ;;
+    perl) [[ $second == [!-]*.pl ]] && target=1 ;;
+    powershell|pwsh)
+      n=1
+      while [ "${words[n]-}" = -noprofile ] || [ "${words[n]-}" = -noninteractive ]; do n=$((n + 1)); done
+      [ "${words[n]-}" = -file ] && [[ ${words[n + 1]-} == [!-]*.ps1 ]] && target=1 ;;
+    *) target=1 ;;
+  esac
+  [ -n "$target" ] || stop "interpréteur sans script ni module à exécuter : $allow"
 fi
 
 [ -d "$wt" ] || stop "worktree introuvable : $wt"
@@ -58,6 +85,13 @@ else
   [ -x "$bin" ] || bin="$HOME/.local/bin/vibe.exe"
 fi
 [ -x "$bin" ] || stop "CLI Vibe introuvable : $bin"
+
+# Les journaux contiennent du code du dépôt : ceux de plus de 7 jours sont effacés.
+# Seuls les dossiers écrits par ce script (nom et prompt.txt) sont concernés.
+find "${TMPDIR:-/tmp}/" -maxdepth 1 -type d -name 'vibe-run-*' -mtime +7 2>/dev/null |
+  while IFS= read -r old; do
+    [ ! -f "$old/prompt.txt" ] || rm -rf -- "$old"
+  done
 
 # Hors du worktree : Vibe ne peut pas réécrire les journaux.
 run=$(mktemp -d "${TMPDIR:-/tmp}/vibe-run-XXXXXX") || stop "dossier de journaux impossible à créer"
@@ -88,13 +122,19 @@ fi
 export_file="$run/export.json"
 # Un export absent ou coupé ne prouve rien : il lui faut son accolade finale.
 valid=1
-[ "$(tail -n 1 "$export_file" 2>/dev/null | tr -d '')" = '}' ] || valid= export_file=/dev/null
-# Première occurrence : ces champs précèdent la configuration dans export.json.
-text() { grep -o "\"$1\": *\"[^\"]*\"" "$export_file" 2>/dev/null | head -n 1 | sed 's/^[^:]*: *"//; s/"$//'; }
-number() { grep -o "\"$1\": *[0-9][0-9.eE+-]*" "$export_file" 2>/dev/null | head -n 1 | sed 's/^[^:]*: *//'; }
+[ "$(tail -n 1 "$export_file" 2>/dev/null | tr -d '\r')" = '}' ] || valid= export_file=/dev/null
+# Champs de premier niveau seulement (indentés de deux espaces) : un champ nul ne
+# doit pas être remplacé par celui de la configuration ou d'un sous-agent.
+field() { grep -m 1 "^  \"$1\":" "$export_file" 2>/dev/null; }
+text() { field "$1" | sed -n 's/^[^:]*: *"\(.*\)",\{0,1\}[[:space:]]*$/\1/p'; }
+usage_field() {
+  sed -n '/^  "usage": *{/,/^  }/p' "$export_file" 2>/dev/null |
+    sed -n "s/.*\"$1\": *\([0-9][0-9]*\).*/\1/p" | head -n 1
+}
 
 outcome=$(text outcome) id=$(text session_id) version=$(text vibe_version)
-tokens_in=$(number input_tokens) tokens_out=$(number output_tokens) cost=$(number cost_usd)
+tokens_in=$(usage_field input_tokens) tokens_out=$(usage_field output_tokens)
+cost=$(field cost_usd | sed -n 's/^[^:]*: *\([0-9][0-9.eE+-]*\).*/\1/p')
 denials=$(grep -o 'Tool call denied:.*' "$run/stderr.txt" | tr -d '\r')
 # Sans export, l'absence de refus signalé ne prouve rien.
 if [ -z "$valid" ]; then count=inconnu

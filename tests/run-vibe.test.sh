@@ -5,6 +5,8 @@ D="$(mktemp -d)"; fail=0
 cp "$T/fake-vibe.sh" "$D/vibe"; chmod +x "$D/vibe"
 export DELEGATE_VIBE_BIN="$D/vibe" FAKE_VIBE_LOG="$D/log"
 unset FAKE_VIBE_MODE VIBE_TOOLS VIBE_TOOLS__BASH__ALLOWLIST
+# Les journaux des essais restent à l'écart de ceux de l'utilisateur.
+export TMPDIR="$D/tmp"; mkdir -p "$TMPDIR"
 W="$D/wt été espace"; mkdir -p "$W/.vibe-exchange/t"
 echo brief > "$W/.vibe-exchange/t/001-brief.md"
 R="$W/.vibe-exchange/t/001-reply.md"
@@ -87,6 +89,29 @@ for c in python bash 'python -c' 'python -m' 'node -e' 'a; b' 'a && b' 'a | b' \
 done
 report badallow $bad
 
+# Un interpréteur sans script ni module, un shell en ligne, un lanceur : tout passerait.
+bad=0
+for c in 'cmd /c' 'cmd /c build.bat' 'cmd /k' 'powershell -NoProfile' 'pwsh -EncodedCommand' \
+  'pwsh -enc abc' 'powershell -Command ls' 'powershell -NoProfile -ExecutionPolicy Bypass -File a.ps1' \
+  'node --eval' 'node -p 1' 'python -X dev' 'python -I' 'python -m -x' 'bash -x' 'sh -s' \
+  'C:/Python312/python.exe -u' 'python3.12' 'ruby -w' 'git' 'npm' 'npx' 'uv' 'cargo' 'docker' \
+  'env python x.py' 'xargs ls' 'sudo make' 'eval make' 'iex x' 'Start-Process x' 'wsl ls'; do
+  run "$W" t 001 --allow "$c"
+  { [ "$r" = 2 ] && not_launched; } || { echo "  accepté à tort : [$c]"; bad=1; }
+done
+report openended $bad
+
+bad=0
+for c in 'python -m unittest' 'python -m pytest -q' 'py -m pytest' 'python tests.py' \
+  'C:/Python312/python.exe -m unittest' 'node --test' 'node test.js' 'bash tests/run.sh' \
+  'powershell -NoProfile -File tests/a.ps1' 'pwsh -NonInteractive -File a.ps1 -Fast' \
+  'ruby spec.rb' 'make' 'make test' 'ctest --test-dir build' 'cargo test' 'npm test' \
+  'pytest' './run-tests.sh' 'git status'; do
+  run "$W" t 001 --allow "$c"
+  [ "$r" = 0 ] || { echo "  refusé à tort : [$c]"; bad=1; }
+done
+report buildtest $bad
+
 run "$W" t 001 --allow 'make test' --allow 'make lint'
 [ "$r" = 2 ] && not_launched
 report twoallow $?
@@ -131,9 +156,29 @@ export FAKE_VIBE_MODE=truncated; run "$W" t 001
   line 'ISSUE: inconnue (code 0)' && line '--- stderr (fin)'
 report truncated $?
 
+export FAKE_VIBE_MODE=nulls; run "$W" t 001
+[ "$r" = 0 ] && line 'SESSION: inconnue' && line 'REFUS: 0' &&
+  line 'CONSOMMATION: entree=? sortie=? cout_usd=?'
+report nulls $?
+
 export FAKE_VIBE_MODE=newversion; run "$W" t 001
 [ "$r" = 0 ] && line 'VERSION: 3.9.0 (non essayée, attendu 3.2.0)'
 report newversion $?
+
+# Ménage : seuls les journaux du script, vieux de plus de 7 jours, disparaissent.
+unset FAKE_VIBE_MODE
+old() { mkdir -p "$TMPDIR/$1"; : > "$TMPDIR/$1/$2"; touch -t 202001010000 "$TMPDIR/$1"; }
+old vibe-run-ancien prompt.txt
+old vibe-run-autre notes.txt
+old autre-dossier prompt.txt
+mkdir -p "$TMPDIR/vibe-run-recent"; : > "$TMPDIR/vibe-run-recent/prompt.txt"
+run "$W" t 001
+[ "$r" = 0 ] && [ ! -e "$TMPDIR/vibe-run-ancien" ] && [ -d "$TMPDIR/vibe-run-autre" ] &&
+  [ -d "$TMPDIR/autre-dossier" ] && [ -d "$TMPDIR/vibe-run-recent" ]
+report cleanup $?
+
+! grep -q $'\r' "$S"
+report nocr $?
 
 [ -f "$D/journaux" ] && while IFS= read -r j; do rm -rf "$j"; done < "$D/journaux"
 rm -rf "$D"; exit $fail

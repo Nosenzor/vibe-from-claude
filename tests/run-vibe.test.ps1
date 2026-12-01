@@ -1,5 +1,5 @@
 $S = Join-Path $PSScriptRoot '..\skills\delegating-to-vibe\scripts\run-vibe.ps1'
-$Fake = Join-Path $PSScriptRoot 'fake-vibe.ps1'
+$Fake = Join-Path $PSScriptRoot 'fake-vibe.cmd'
 $D = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $D | Out-Null
 $script:fail = 0
@@ -10,6 +10,11 @@ Get-ChildItem Env: | Where-Object { $_.Name -like 'VIBE_TOOLS*' -or $_.Name -eq 
 $env:DELEGATE_VIBE_BIN = $Fake
 $Log = Join-Path $D 'log'
 $env:FAKE_VIBE_LOG = $Log
+# Les journaux des essais restent a l'ecart de ceux de l'utilisateur.
+$oldTemp = $env:TEMP, $env:TMP
+$Tmp = Join-Path $D 'tmp'
+New-Item -ItemType Directory -Path $Tmp | Out-Null
+$env:TEMP = $Tmp; $env:TMP = $Tmp
 $e = [char]0xE9
 $W = Join-Path $D "wt ${e}t${e} espace"
 New-Item -ItemType Directory -Path (Join-Path $W '.vibe-exchange\t') | Out-Null
@@ -58,6 +63,7 @@ $ok = (Test-Pair '--approval-policy' 'accept-edits') -and
     -not ($l -match '^--(auto-approve|yolo|smart-approve|trust|add-dir|continue)')
 foreach ($t in 'read_file', 'write_file', 'edit', 'bash') { $ok = $ok -and (Test-Pair '--enabled-tools' $t) }
 Write-Case 'flags' $ok
+Write-Case 'workdir' (Test-Pair '--workdir' (Resolve-Path -LiteralPath $W).ProviderPath)
 
 $j = @($out -like 'JOURNAUX: *') | ForEach-Object { $_.Substring(10) } | Select-Object -First 1
 Write-Case 'journaux' ([bool]$j -and (Test-Path -LiteralPath (Join-Path $j 'export.json')) -and
@@ -106,6 +112,33 @@ foreach ($c in $commands) {
 }
 Write-Case 'badallow' (-not $bad)
 
+# Un interpreteur sans script ni module, un shell en ligne, un lanceur : tout passerait.
+$bad = $false
+$commands = 'cmd /c', 'cmd /c build.bat', 'cmd /k', 'powershell -NoProfile', 'pwsh -EncodedCommand',
+    'pwsh -enc abc', 'powershell -Command ls', 'powershell -NoProfile -ExecutionPolicy Bypass -File a.ps1',
+    'node --eval', 'node -p 1', 'python -X dev', 'python -I', 'python -m -x', 'bash -x', 'sh -s',
+    'C:/Python312/python.exe -u', 'python3.12', 'ruby -w', 'git', 'npm', 'npx', 'uv', 'cargo', 'docker',
+    'env python x.py', 'xargs ls', 'sudo make', 'eval make', 'iex x', 'Start-Process x', 'wsl ls'
+foreach ($c in $commands) {
+    Clear-Run
+    $null = & $S -Worktree $W -Task t -Number 001 -Allow $c
+    $script:r = $LASTEXITCODE
+    if ($r -ne 2 -or -not (Test-NotLaunched)) { "  accepte a tort : [$c]"; $bad = $true }
+}
+Write-Case 'openended' (-not $bad)
+
+$bad = $false
+$commands = 'python -m unittest', 'python -m pytest -q', 'py -m pytest', 'python tests.py',
+    'C:/Python312/python.exe -m unittest', 'node --test', 'node test.js', 'bash tests/run.sh',
+    'powershell -NoProfile -File tests/a.ps1', 'pwsh -NonInteractive -File a.ps1 -Fast',
+    'ruby spec.rb', 'make', 'make test', 'ctest --test-dir build', 'cargo test', 'npm test',
+    'pytest', './run-tests.sh', 'git status'
+foreach ($c in $commands) {
+    Invoke-Run ($Base + @('-Allow', $c))
+    if ($r -ne 0) { "  refuse a tort : [$c]"; $bad = $true }
+}
+Write-Case 'buildtest' (-not $bad)
+
 Invoke-Run ($Base + @('-Allow', 'make test', '-Allow', 'make lint'))
 Write-Case 'twoallow' ($r -eq 2 -and (Test-NotLaunched))
 
@@ -143,10 +176,32 @@ $env:FAKE_VIBE_MODE = 'truncated'; Invoke-Run $Base
 Write-Case 'truncated' ($r -eq 0 -and (Test-Line 'ETAT: READY') -and (Test-Line 'REFUS: inconnu') -and
     -not (Test-Line 'REFUS: 0') -and (Test-Line 'ISSUE: inconnue (code 0)') -and (Test-Line '--- stderr (fin)'))
 
+$env:FAKE_VIBE_MODE = 'nulls'; Invoke-Run $Base
+Write-Case 'nulls' ($r -eq 0 -and (Test-Line 'SESSION: inconnue') -and (Test-Line 'REFUS: 0') -and
+    (Test-Line 'CONSOMMATION: entree=? sortie=? cout_usd=?'))
+
 $env:FAKE_VIBE_MODE = 'newversion'; Invoke-Run $Base
 Write-Case 'newversion' ($r -eq 0 -and (Test-Line "VERSION: 3.9.0 (non essay${e}e, attendu 3.2.0)"))
 
-Remove-Item Env:FAKE_VIBE_MODE, Env:DELEGATE_VIBE_BIN, Env:FAKE_VIBE_LOG
+# Menage : seuls les journaux du script, vieux de plus de 7 jours, disparaissent.
+Remove-Item Env:FAKE_VIBE_MODE
+function New-Journal([string]$Name, [string]$File, [int]$Days) {
+    $dir = Join-Path $Tmp $Name
+    New-Item -ItemType Directory -Path $dir | Out-Null
+    [IO.File]::WriteAllText((Join-Path $dir $File), 'x')
+    (Get-Item -LiteralPath $dir).LastWriteTime = (Get-Date).AddDays(-$Days)
+}
+New-Journal 'vibe-run-ancien' 'prompt.txt' 10
+New-Journal 'vibe-run-autre' 'notes.txt' 10
+New-Journal 'autre-dossier' 'prompt.txt' 10
+New-Journal 'vibe-run-recent' 'prompt.txt' 2
+Invoke-Run $Base
+Write-Case 'cleanup' ($r -eq 0 -and -not (Test-Path (Join-Path $Tmp 'vibe-run-ancien')) -and
+    (Test-Path (Join-Path $Tmp 'vibe-run-autre')) -and (Test-Path (Join-Path $Tmp 'autre-dossier')) -and
+    (Test-Path (Join-Path $Tmp 'vibe-run-recent')))
+$env:TEMP = $oldTemp[0]; $env:TMP = $oldTemp[1]
+
+Remove-Item Env:DELEGATE_VIBE_BIN, Env:FAKE_VIBE_LOG
 foreach ($p in $script:journals) { Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue }
 Remove-Item -LiteralPath $D -Recurse -Force
 exit $script:fail

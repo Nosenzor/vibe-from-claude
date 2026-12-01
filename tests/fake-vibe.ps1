@@ -25,11 +25,11 @@ $outcome = 'finished'; $version = '3.2.0'; $code = 0
 switch ($mode) {
     'denied' {
         1..2 | ForEach-Object {
-            Write-Error 'Tool call denied: file_system.bash (needs approval, which a headless run cannot give)' -ErrorAction Continue
+            [Console]::Error.WriteLine('Tool call denied: file_system.bash (needs approval, which a headless run cannot give)')
         }
     }
     'partial' { $outcome = 'turn_limit'; $code = 3 }
-    'crash' { Write-Error 'boom' -ErrorAction Continue; exit 2 }
+    'crash' { [Console]::Error.WriteLine('boom'); exit 2 }
     'newversion' { $version = '3.9.0' }
 }
 
@@ -58,6 +58,20 @@ $json = @"
   "exit_code": $code
 }
 "@
+# Run sans appel au modele : champs nuls, des valeurs ne subsistent que plus bas.
+if ($mode -eq 'nulls') {
+    $json = @"
+{
+  "outcome": "finished",
+  "session_id": null,
+  "usage": null,
+  "cost_usd": null,
+  "subagents": [{ "session_id": "leurre", "usage": { "input_tokens": 999, "output_tokens": 999 }, "cost_usd": 9.9 }],
+  "vibe_version": "$version",
+  "exit_code": 0
+}
+"@
+}
 # Export coupe en cours d'ecriture.
 if ($mode -eq 'truncated') { $json = "{`n  `"outcome`": `"finished`",`n" }
 [IO.File]::WriteAllText((Join-Path $out 'export.json'), $json)

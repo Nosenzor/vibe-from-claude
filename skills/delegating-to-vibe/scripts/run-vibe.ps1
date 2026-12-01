@@ -37,14 +37,42 @@ if ($p.ContainsKey('-allow')) {
     foreach ($c in '"', '\', ';', '&', '|', '<', '>', '$', '`', "`n", "`r") {
         if ($allow.Contains($c)) { Stop-Run "caractère interdit dans la commande ouverte : $allow" }
     }
-    $words = @($allow -split '\s+' | Where-Object { $_ })
+    $words = @($allow.ToLowerInvariant() -split '\s+' | Where-Object { $_ })
     if ($words.Count -eq 0) { Stop-Run 'commande ouverte vide' }
     $first = ($words[0] -split '/')[-1] -replace '\.exe$', ''
-    $interpreters = 'python', 'python3', 'py', 'node', 'bash', 'sh', 'cmd', 'powershell', 'pwsh'
-    if ($words.Count -eq 1 -and $interpreters -contains $first) { Stop-Run "interpréteur seul refusé : $allow" }
     if ('-c', '-m', '-e', '-command' -contains $words[-1]) {
         Stop-Run "commande ouverte sans fin déterminée : $allow"
     }
+    # Un lanceur exécute ce qu'on lui donne ensuite.
+    $launchers = 'env', 'xargs', 'sudo', 'doas', 'eval', 'exec', 'call', 'start', 'start-process',
+        'iex', 'invoke-expression', 'cmd', 'wsl', 'ssh'
+    if ($launchers -contains $first) { Stop-Run "lanceur de commandes refusé : $allow" }
+    # Seuls, ces outils ouvriraient toutes leurs sous-commandes.
+    $tools = 'git', 'npm', 'npx', 'pnpm', 'yarn', 'pip', 'pip3', 'uv', 'uvx', 'cargo', 'dotnet', 'go',
+        'docker', 'deno', 'bun', 'winget', 'choco'
+    if ($words.Count -eq 1 -and $tools -contains $first) { Stop-Run "sous-commande attendue : $allow" }
+    # Un interpréteur n'est ouvert qu'avec ce qu'il exécute : la suite ne peut plus être
+    # que des arguments de ce script ou de ce module.
+    $second = [string]$words[1]
+    switch -regex ($first) {
+        '^(python[0-9.]*|py)$' {
+            if ($second -eq '-m') { $target = [string]$words[2] -match '^[a-z_]' }
+            else { $target = $second -match '^[^-].*\.py$' }
+            break
+        }
+        '^node$' { $target = $second -eq '--test' -or $second -match '^[^-].*\.[cm]?js$'; break }
+        '^(bash|sh)$' { $target = $second -match '^[^-].*\.sh$'; break }
+        '^ruby$' { $target = $second -match '^[^-].*\.rb$'; break }
+        '^perl$' { $target = $second -match '^[^-].*\.pl$'; break }
+        '^(powershell|pwsh)$' {
+            $n = 1
+            while ('-noprofile', '-noninteractive' -contains $words[$n]) { $n++ }
+            $target = $words[$n] -eq '-file' -and [string]$words[$n + 1] -match '^[^-].*\.ps1$'
+            break
+        }
+        default { $target = $true }
+    }
+    if (-not $target) { Stop-Run "interpréteur sans script ni module à exécuter : $allow" }
 }
 
 if (-not (Test-Path -LiteralPath $p['-worktree'] -PathType Container)) {
@@ -65,8 +93,19 @@ if ($env:DELEGATE_VIBE_BIN) {
 }
 if (-not (Test-Path -LiteralPath $bin -PathType Leaf)) { Stop-Run "CLI Vibe introuvable : $bin" }
 
+# Les journaux contiennent du code du dépôt : ceux de plus de 7 jours sont effacés.
+# Seuls les dossiers écrits par ce script (nom et prompt.txt) sont concernés.
+$limit = (Get-Date).AddDays(-7)
+Get-ChildItem -LiteralPath ([IO.Path]::GetTempPath()) -Directory -Filter 'vibe-run-*' -ErrorAction SilentlyContinue |
+    Where-Object {
+        $_.LastWriteTime -lt $limit -and
+        -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -and
+        (Test-Path -LiteralPath (Join-Path $_.FullName 'prompt.txt') -PathType Leaf)
+    } |
+    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+
 # Hors du worktree : Vibe ne peut pas réécrire les journaux.
-$run = Join-Path ([IO.Path]::GetTempPath()) ('vibe-run-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
+$run =Join-Path ([IO.Path]::GetTempPath()) ('vibe-run-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
 New-Item -ItemType Directory -Path $run -ErrorAction Stop | Out-Null
 $prompt = Join-Path $run 'prompt.txt'
 [IO.File]::WriteAllText($prompt, "Lis .vibe-exchange/$task/$number-brief.md et suis-le.")

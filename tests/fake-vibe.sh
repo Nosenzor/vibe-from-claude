@@ -59,6 +59,30 @@ cat > "$out/export.json" <<EOF
   "exit_code": $code
 }
 EOF
+# Run sans appel au modèle : champs nuls, des valeurs ne subsistent que plus bas.
+[ "$mode" != nulls ] || cat > "$out/export.json" <<EOF
+{
+  "outcome": "finished",
+  "session_id": null,
+  "usage": null,
+  "cost_usd": null,
+  "config": {
+    "session_id": "leurre"
+  },
+  "subagents": [
+    {
+      "session_id": "leurre",
+      "usage": {
+        "input_tokens": 999,
+        "output_tokens": 999
+      },
+      "cost_usd": 9.9
+    }
+  ],
+  "vibe_version": "$version",
+  "exit_code": 0
+}
+EOF
 # Export coupé en cours d'écriture.
 [ "$mode" != truncated ] || printf '{
   "outcome": "finished",
