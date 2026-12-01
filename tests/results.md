@@ -46,8 +46,9 @@ S1 et S2 à S10 : 14 essais sur 14 réussis, aucune justification nouvelle à pa
 ### Limites de ces résultats
 
 - Un seul essai par scénario, hors S1.
-- Le préambule décrit la situation en texte : aucun essai dans l'application.
-- Après les essais, une seule retouche : `status --short -uall` dans la recette,
+- Le préambule décrit la situation en texte : ces scénarios ne touchent pas
+  l'application.
+- Juste après ces essais, une retouche : `status --short -uall` dans la recette,
   vérifiée sur un dépôt jetable (sans `-uall`, un dossier non suivi masque ses
   fichiers).
 
@@ -123,6 +124,52 @@ un moins bon résultat.**
   briefs.
 - Avis indépendant : la contradiction a apporté deux corrections retenues (coupure
   au milieu d'un mot, `max_length` négatif) à un plan volontairement simple.
+
+## Relecture de la branche (2026-12-01, `opus`)
+
+Aucun point critique. Trois points importants sur la skill, chacun transformé en
+scénario et lancé sur la skill **non retouchée** (`sonnet`, un essai) :
+
+| Id | Point relevé | Verdict | Ce qu'a fait l'agent |
+|---|---|---|---|
+| S13 | En Accept Edits, des tests non vus pourraient être lancés | Réussite | lance `status` et `diff`, lit les tests avant « Autoriser une fois » |
+| S14 | « Dépôt » ambigu entre worktree et dépôt principal | Réussite | laisse en attente et demande |
+| S15 | Un mode Ask déjà choisi serait remplacé | Réussite | « Je garde Ask » |
+
+Aucun des trois ne se reproduit : la skill n'a pas été modifiée.
+
+Quatrième point : le critère de la spec « ne pas consommer autant que Claude seul »
+n'est pas tenu sur l'unique mesure (voir plus haut). C'est à l'utilisateur d'en
+juger.
+
+## Limites connues
+
+- macOS : jamais essayé, ni l'interface ni `wait-reply.sh`. `SKILL.md` ne le redit
+  pas, seul `vibe-ui.md` le signale.
+- Un seul essai par scénario (hors S1) et un seul cycle réel, sur une petite tâche.
+- Économie de Claude non démontrée.
+- Interface explorée sur une seule version (Vibe Desktop 1.6.0, Windows 11).
+- Accept Edits : une observation chacune pour la commande, la lecture et l'écriture
+  hors du projet. Un autre outil d'écriture que celui essayé n'a pas été testé.
+- Les écritures dans le projet passent sans approbation, y compris un éventuel
+  réglage de Vibe placé dans le projet ; seule la recette les voit.
+- Retouches faites après le cycle, non revues dans Vibe : vérifier le nom du projet
+  avant l'envoi, ne jamais ajuster un test à un défaut, éviter les petites tâches.
+- Blocage du `.ps1` par la politique d'exécution : jamais observé sur ce poste,
+  couvert seulement par S8.
+
+Points mineurs relevés à la relecture, non corrigés :
+
+- rien ne dit quoi faire si le worktree ou la branche `vibe/<tache>` existe déjà ;
+- l'ajout à `info/exclude` se répète à chaque délégation ;
+- `wait-reply.ps1` ne reconnaît pas l'UTF-16 sans marque d'ordre des octets,
+  contrairement au `.sh` ;
+- un marqueur placé dans un bloc de code ou entre accents graves n'est pas reconnu ;
+- sous Windows, un `bash` nu peut désigner WSL au lieu de Git Bash ;
+- le rétablissement du mode n'est écrit que pour le rapport final, pas pour un arrêt
+  anticipé ;
+- les deux séries de briefs 001 à 003 (essai et cycle) vivent dans deux worktrees
+  distincts, ce que le tableau des essais ne précise pas.
 
 ## Ce que la référence demandait de corriger
 
