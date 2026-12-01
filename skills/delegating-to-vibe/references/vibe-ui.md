@@ -17,6 +17,9 @@ libellés suivent la langue du système. macOS : non vérifié.
    worktree, valider.
 5. Le projet apparaît dans la barre latérale sous le nom du dossier et y reste
    après la tâche : le signaler dans le rapport final.
+6. **Avant d'envoyer, lire le nom du projet sur l'écran de nouvelle session.** Juste
+   après l'ajout, la pastille montrait encore le projet précédent pendant quelques
+   secondes.
 
 Aucune fenêtre de confiance n'est apparue à l'ajout du dossier. S'il en apparaît
 une, c'est à l'utilisateur de répondre.
@@ -92,9 +95,9 @@ script d'attente, lui, continue de fonctionner.
 
 ## Coût observé
 
-Une tâche triviale en mode Ask : 4 approbations et 7 captures après l'envoi, au
-dessus de la cible de 5 par aller-retour. Accept Edits supprime les approbations
-d'écriture (2 sur les 4).
+- Tâche triviale en mode Ask : 4 approbations, 7 captures après l'envoi.
+- Cycle complet en Accept Edits : 2 à 4 captures par aller-retour, plus 8 pour
+  ouvrir le projet et la session.
 
 ## macOS (non vérifié)
 

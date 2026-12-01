@@ -28,6 +28,8 @@ avec la raison>
 - Chaque commande demande une approbation : lance seulement celles qu'il faut.
 - Si une demande est refusée, n'essaie aucune autre voie : note-la dans « Points
   non faits ».
+- N'ajuste jamais un test à un défaut : laisse-le échouer et signale-le dans
+  « Désaccords ».
 - <contraintes propres à la tâche>
 
 ## Critères de fin
