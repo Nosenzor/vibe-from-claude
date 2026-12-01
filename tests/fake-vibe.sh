@@ -58,4 +58,8 @@ cat > "$out/export.json" <<EOF
   "exit_code": $code
 }
 EOF
+# Export coupé en cours d'écriture.
+[ "$mode" != truncated ] || printf '{
+  "outcome": "finished",
+' > "$out/export.json"
 exit $code

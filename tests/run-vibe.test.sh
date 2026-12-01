@@ -112,6 +112,11 @@ export FAKE_VIBE_MODE=crash; run "$W" t 001
   line '--- stderr (fin)' && line boom
 report crash $?
 
+export FAKE_VIBE_MODE=truncated; run "$W" t 001
+[ "$r" = 0 ] && line 'ETAT: READY' && line 'REFUS: inconnu' && ! line 'REFUS: 0' &&
+  line 'ISSUE: inconnue (code 0)' && line '--- stderr (fin)'
+report truncated $?
+
 export FAKE_VIBE_MODE=newversion; run "$W" t 001
 [ "$r" = 0 ] && line 'VERSION: 3.9.0 (non essayée, attendu 3.2.0)'
 report newversion $?

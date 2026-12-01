@@ -83,6 +83,9 @@ else state=ABSENT
 fi
 
 export_file="$run/export.json"
+# Un export absent ou coupé ne prouve rien : il lui faut son accolade finale.
+valid=1
+[ "$(tail -n 1 "$export_file" 2>/dev/null | tr -d '')" = '}' ] || valid= export_file=/dev/null
 # Première occurrence : ces champs précèdent la configuration dans export.json.
 text() { grep -o "\"$1\": *\"[^\"]*\"" "$export_file" 2>/dev/null | head -n 1 | sed 's/^[^:]*: *"//; s/"$//'; }
 number() { grep -o "\"$1\": *[0-9][0-9.eE+-]*" "$export_file" 2>/dev/null | head -n 1 | sed 's/^[^:]*: *//'; }
@@ -91,7 +94,7 @@ outcome=$(text outcome) id=$(text session_id) version=$(text vibe_version)
 tokens_in=$(number input_tokens) tokens_out=$(number output_tokens) cost=$(number cost_usd)
 denials=$(grep -o 'Tool call denied:.*' "$run/stderr.txt" | tr -d '\r')
 # Sans export, l'absence de refus signalé ne prouve rien.
-if [ ! -f "$export_file" ]; then count=inconnu
+if [ -z "$valid" ]; then count=inconnu
 elif [ -z "$denials" ]; then count=0
 else count=$(grep -c . <<<"$denials")
 fi
@@ -105,7 +108,7 @@ echo "REFUS: $count"
 echo "CONSOMMATION: entree=${tokens_in:-?} sortie=${tokens_out:-?} cout_usd=${cost:-?}"
 echo "VERSION: ${version:-inconnue}"
 echo "JOURNAUX: $(cygpath -m "$run" 2>/dev/null || echo "$run")"
-if [ ! -f "$export_file" ]; then
+if [ -z "$valid" ]; then
   echo "--- stderr (fin)"
   tail -n 5 "$run/stderr.txt"
 fi
