@@ -78,9 +78,10 @@ $cli = @('--workdir', $worktree, '--prompt-file', $prompt, '--approval-policy', 
     '--output', 'text', '--output-dir', $run)
 if ($p.ContainsKey('-resume')) { $cli += '--resume', $p['-resume'] }
 
-# Une autorisation héritée du shell n'atteint jamais la CLI.
+# Vibe lit toute sa configuration depuis les variables VIBE_* : aucune n'est héritée
+# du shell, sauf VIBE_HOME, qui désigne le dossier de l'utilisateur.
 $saved = @{}
-Get-ChildItem Env: | Where-Object { $_.Name -like 'VIBE_TOOLS*' } | ForEach-Object {
+Get-ChildItem Env: | Where-Object { $_.Name -like 'VIBE_*' -and $_.Name -ne 'VIBE_HOME' } | ForEach-Object {
     $saved[$_.Name] = $_.Value
     Remove-Item "Env:$($_.Name)"
 }
@@ -89,6 +90,9 @@ try { $encoding = [Console]::OutputEncoding; [Console]::OutputEncoding = [Text.E
 $stdout = New-Object System.Collections.Generic.List[string]
 $stderr = New-Object System.Collections.Generic.List[string]
 try {
+    # Ces deux-là priment sur config.toml : les approbations ne sont jamais contournées.
+    $env:VIBE_ENABLE_AUTO_APPROVE = 'false'
+    $env:VIBE_BYPASS_TOOL_PERMISSIONS = 'false'
     if ($null -ne $allow) {
         $one = '{"allowlist_extra":["' + $allow + '"]}'
         $env:VIBE_TOOLS = '{"bash":' + $one + ',"powershell":' + $one + ',"git_bash":' + $one + '}'
@@ -100,7 +104,7 @@ try {
     }
     $code = $LASTEXITCODE
 } finally {
-    if ($null -ne $allow) { Remove-Item Env:VIBE_TOOLS -ErrorAction SilentlyContinue }
+    Remove-Item Env:VIBE_TOOLS, Env:VIBE_ENABLE_AUTO_APPROVE, Env:VIBE_BYPASS_TOOL_PERMISSIONS -ErrorAction SilentlyContinue
     foreach ($name in $saved.Keys) { Set-Item "Env:$name" $saved[$name] }
     if ($encoding) { try { [Console]::OutputEncoding = $encoding } catch {} }
 }

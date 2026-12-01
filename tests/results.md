@@ -246,3 +246,33 @@ Limites : macOS non essayé ; la recherche de `vibe` dans le PATH n'a pas été
 exercée avec la vraie CLI (repli sur `~/.local/bin`) ; plafonds, panne et CLI non
 connectée essayés seulement avec la fausse CLI ou non essayés ; chemin accentué
 essayé seulement avec la fausse CLI.
+
+## Voie CLI : relecture de la branche (2026-12-01, `opus`)
+
+Aucun point critique. Deux points importants :
+
+1. Seules les variables `VIBE_TOOLS*` héritées étaient retirées ;
+   `VIBE_BYPASS_TOOL_PERMISSIONS=true` pouvait rouvrir tous les droits. Corrigé :
+   toutes les `VIBE_*` sauf `VIBE_HOME` sont retirées, et l'approbation automatique
+   est désactivée même si la configuration l'active. Tests `environment` et `forced`
+   en échec puis réussis, 20 cas par script.
+2. Une commande réservée ouverte avec l'accord de l'utilisateur l'est comme
+   préfixe, sans qu'il en soit averti. `SKILL.md` demande de le dire ; cette phrase
+   n'est éprouvée par aucun scénario.
+
+Essai réel après correction (chemin `vibe-sandbox-vibe-accès essai`, variable de
+contournement positionnée dans le shell) : écriture dans le worktree réussie,
+`mkdir` hors worktree et `vim` refusés, `REFUS: 2`, configuration effective avec
+approbation automatique désactivée. Les refus de la liste interdite sont donc
+comptés eux aussi.
+
+Points mineurs reportés :
+
+- `--allow` accepte encore `cmd /c`, `node --eval`, `powershell -EncodedCommand`
+  et d'autres suites libres.
+- `run-vibe.sh` contient un retour chariot littéral (git le classe non textuel).
+- bash et PowerShell divergent si `usage` ou `cost_usd` vaut `null`.
+- La fausse CLI PowerShell tourne dans le même processus que le script.
+- `SKILL.md` parle d'un délai d'outil de plus de 600 secondes, que Claude Code
+  n'a pas : lancer en arrière-plan.
+- Les dossiers de journaux `vibe-run-*` restent dans le dossier temporaire.

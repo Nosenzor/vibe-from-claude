@@ -160,6 +160,8 @@ règles s'appliquent avant et après le lancement.
   session par `--resume`.
 - Après un refus d'une action réservée à l'utilisateur : demande-lui. Rien ne
   s'ouvre sans son accord, et un accès hors du worktree ne s'ouvre pas du tout.
+  En le demandant, dis que la commande s'ouvre comme préfixe : un oui à
+  `npm install` laisse aussi passer `npm install <paquet quelconque>`.
 - Jamais `--auto-approve`, `--yolo`, `--smart-approve`, `--trust`, `--add-dir`, ni
   modification de la configuration de Vibe.
 

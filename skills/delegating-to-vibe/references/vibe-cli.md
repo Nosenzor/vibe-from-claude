@@ -69,6 +69,9 @@ grossit avec la session. Le script repose les droits à chaque fois.
   lui-même.
 - La liste autorisée de la configuration de l'utilisateur (`~/.vibe/config.toml`) :
   ne la modifie pas.
+- Le reste de cette configuration et de `~/.vibe/.env` s'applique aussi. Le script,
+  lui, retire les variables `VIBE_*` héritées du shell (sauf `VIBE_HOME`) et
+  désactive l'approbation automatique, même si la configuration l'active.
 - Aucune confiance n'est accordée au dossier : les instructions et réglages du
   projet destinés à Vibe peuvent ne pas être chargés.
 

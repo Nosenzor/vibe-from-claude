@@ -4,6 +4,7 @@
   printf '%s\n' "$@"
   echo "VIBE_TOOLS=${VIBE_TOOLS-unset}"
   echo "NESTED=${VIBE_TOOLS__BASH__ALLOWLIST-unset}"
+  env | grep -i '^VIBE_' | sed 's/^/ENV /'
 } > "$FAKE_VIBE_LOG"
 
 wd= prompt= out=

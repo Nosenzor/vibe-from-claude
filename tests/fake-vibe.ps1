@@ -4,6 +4,7 @@ if ($null -ne $env:VIBE_TOOLS) { $tools = $env:VIBE_TOOLS }
 $nested = 'unset'
 if ($null -ne $env:VIBE_TOOLS__BASH__ALLOWLIST) { $nested = $env:VIBE_TOOLS__BASH__ALLOWLIST }
 $log = @($args | ForEach-Object { [string]$_ }) + "VIBE_TOOLS=$tools" + "NESTED=$nested"
+$log += @(Get-ChildItem Env: | Where-Object { $_.Name -like 'VIBE_*' } | ForEach-Object { "ENV $($_.Name)=$($_.Value)" })
 [IO.File]::WriteAllLines($env:FAKE_VIBE_LOG, [string[]]$log)
 
 $wd = $null; $prompt = $null; $out = $null

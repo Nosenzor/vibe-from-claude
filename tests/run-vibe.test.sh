@@ -57,6 +57,20 @@ unset VIBE_TOOLS VIBE_TOOLS__BASH__ALLOWLIST
 [ "$r" = 0 ] && logged 'VIBE_TOOLS=unset' && logged 'NESTED=unset'
 report inherited $?
 
+# Vibe lit toute sa configuration depuis l'environnement.
+forced() { logged 'ENV VIBE_ENABLE_AUTO_APPROVE=false' && logged 'ENV VIBE_BYPASS_TOOL_PERMISSIONS=false'; }
+export VIBE_BYPASS_TOOL_PERMISSIONS=true VIBE_AGENT_PATHS=x vibe_mcp_servers=y VIBE_HOME=chez-moi
+run "$W" t 001
+unset VIBE_BYPASS_TOOL_PERMISSIONS VIBE_AGENT_PATHS vibe_mcp_servers VIBE_HOME
+[ "$r" = 0 ] && forced && logged 'ENV VIBE_HOME=chez-moi' &&
+  ! grep -qiE '^ENV (VIBE_AGENT_PATHS|VIBE_MCP_SERVERS)=' "$D/log"
+report environment $?
+
+# Sans rien hériter : la configuration de l'utilisateur ne doit pas rouvrir les droits.
+run "$W" t 001
+[ "$r" = 0 ] && forced
+report forced $?
+
 run "$W" t 001 --resume "$ID"
 [ "$r" = 0 ] && pair --resume "$ID"
 report resume $?

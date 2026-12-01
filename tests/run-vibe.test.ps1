@@ -72,6 +72,22 @@ Invoke-Run $Base
 Remove-Item Env:VIBE_TOOLS, Env:VIBE_TOOLS__BASH__ALLOWLIST
 Write-Case 'inherited' ($r -eq 0 -and ((Get-Log) -ccontains 'VIBE_TOOLS=unset') -and ((Get-Log) -ccontains 'NESTED=unset'))
 
+# Vibe lit toute sa configuration depuis l'environnement.
+function Test-Forced {
+    $l = Get-Log
+    ($l -ccontains 'ENV VIBE_ENABLE_AUTO_APPROVE=false') -and ($l -ccontains 'ENV VIBE_BYPASS_TOOL_PERMISSIONS=false')
+}
+$env:VIBE_BYPASS_TOOL_PERMISSIONS = 'true'; $env:VIBE_AGENT_PATHS = 'x'
+$env:vibe_mcp_servers = 'y'; $env:VIBE_HOME = 'chez-moi'
+Invoke-Run $Base
+Remove-Item Env:VIBE_BYPASS_TOOL_PERMISSIONS, Env:VIBE_AGENT_PATHS, Env:vibe_mcp_servers, Env:VIBE_HOME
+Write-Case 'environment' ($r -eq 0 -and (Test-Forced) -and ((Get-Log) -ccontains 'ENV VIBE_HOME=chez-moi') -and
+    -not ((Get-Log) -match '^ENV (VIBE_AGENT_PATHS|VIBE_MCP_SERVERS)='))
+
+# Sans rien heriter : la configuration de l'utilisateur ne doit pas rouvrir les droits.
+Invoke-Run $Base
+Write-Case 'forced' ($r -eq 0 -and (Test-Forced))
+
 Invoke-Run ($Base + @('-Resume', $ID))
 Write-Case 'resume' ($r -eq 0 -and (Test-Pair '--resume' $ID))
 

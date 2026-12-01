@@ -63,8 +63,11 @@ fi
 run=$(mktemp -d "${TMPDIR:-/tmp}/vibe-run-XXXXXX") || stop "dossier de journaux impossible à créer"
 printf '%s' "Lis .vibe-exchange/$task/$num-brief.md et suis-le." > "$run/prompt.txt"
 
-# Une autorisation héritée du shell n'atteint jamais la CLI.
-for v in $(compgen -e | grep -i '^VIBE_TOOLS'); do unset "$v"; done
+# Vibe lit toute sa configuration depuis les variables VIBE_* : aucune n'est héritée
+# du shell, sauf VIBE_HOME, qui désigne le dossier de l'utilisateur.
+for v in $(compgen -e | grep -i '^VIBE_' | grep -ivx 'VIBE_HOME'); do unset "$v"; done
+# Ces deux-là priment sur config.toml : les approbations ne sont jamais contournées.
+export VIBE_ENABLE_AUTO_APPROVE=false VIBE_BYPASS_TOOL_PERMISSIONS=false
 if [ -n "$has_allow" ]; then
   one="{\"allowlist_extra\":[\"$allow\"]}"
   export VIBE_TOOLS="{\"bash\":$one,\"powershell\":$one,\"git_bash\":$one}"
