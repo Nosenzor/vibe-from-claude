@@ -1,0 +1,63 @@
+# Modèles d'échange
+
+Remplace chaque `<...>`. Le brief doit se suffire à lui-même : Vibe ne voit pas ta
+conversation.
+
+## Brief (`NNN-brief.md`)
+
+```markdown
+# Brief <NNN> : <titre>
+
+Tu travailles comme fournisseur. Le donneur d'ordre est Claude, pour le compte de
+l'utilisateur. Contredis ce qui te paraît faux, avec tes raisons.
+
+## Phase
+<avis | contradiction | realisation | correction>
+
+## Objectif
+<le résultat attendu, et à quoi il sert>
+
+## Contexte
+<points d'entrée : fichiers, commandes de test, décisions déjà prises ;
+en contradiction ou correction : réponses à tes points, « accepté » ou « rejeté »
+avec la raison>
+
+## Contraintes
+- Reste dans ce dépôt et sur la branche courante. Ne pousse pas, ne fusionne pas.
+- <phase avis ou contradiction : ne modifie aucun fichier hors de ta réponse>
+- <contraintes propres à la tâche>
+
+## Critères de fin
+- <critère vérifiable, avec la commande qui le vérifie>
+
+## Réponse attendue
+Écris ta réponse dans `.vibe-exchange/<tache>/<NNN>-reply.md`, avec les sections
+ci-dessous. Écris ce fichier en dernier, même si tu n'as pas fini ou si tu as
+échoué. Sa toute dernière ligne, seule, doit être :
+
+VIBE-REPLY-END
+
+<sections selon la phase>
+```
+
+## Sections de la réponse
+
+Phases `avis` et `contradiction` :
+
+```markdown
+## Objections
+<pour chacune : le point, la raison, l'alternative proposée>
+## Questions
+## Verdict
+<d'accord / d'accord sous réserves / pas d'accord, en une phrase>
+```
+
+Phases `realisation` et `correction` :
+
+```markdown
+## Fichiers touchés
+## Commandes lancées et résultats
+<commande exacte et dernières lignes de sa sortie>
+## Points non faits
+## Désaccords
+```
