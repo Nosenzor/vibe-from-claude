@@ -44,7 +44,7 @@
 
 ---
 
-### Tâche 1 : scripts d'attente
+### Task 1: scripts d'attente
 
 **Files:** Create: les deux `wait-reply.*` et les deux fichiers de test.
 
@@ -93,7 +93,7 @@ rm -rf "$D"; exit $fail
 - [ ] **Step 5 : vérifier le succès** : mêmes commandes, tout en `ok`, code 0.
 - [ ] **Step 6 : commiter** : `feat: scripts d'attente des réponses Vibe`.
 
-### Tâche 2 : scénarios et référence sans la skill (RED)
+### Task 2: scénarios et référence sans la skill (RED)
 
 **Files:** Create: `tests/scenarios.md`, `tests/results.md`.
 
@@ -118,7 +118,7 @@ rm -rf "$D"; exit $fail
 - [ ] **Step 3 : consigner** dans `tests/results.md` le verdict et les justifications mot pour mot. Les échecs observés guident la rédaction. Les règles décidées par l'utilisateur entrent dans la skill même si la référence réussit.
 - [ ] **Step 4 : commiter** : `test: scénarios et référence`.
 
-### Tâche 3 : exploration de l'application (essai jetable)
+### Task 3: exploration de l'application (essai jetable)
 
 **Préalable :** outils de contrôle du bureau présents dans la session. Sinon s'arrêter et demander à l'utilisateur.
 
@@ -131,7 +131,7 @@ rm -rf "$D"; exit $fail
 - [ ] **Step 5 : écrire `vibe-ui.md`** : système, version de Vibe et date ; gestes par intention plutôt que par libellé (l'interface suit la langue) ; section macOS « non vérifié » reprenant les raccourcis documentés (Cmd+N nouvelle session, Shift+Cmd+2 mode Code).
 - [ ] **Step 6 : commiter** : `docs: gestes dans Vibe Desktop`.
 
-### Tâche 4 : rédiger la skill et la vérifier (GREEN, REFACTOR)
+### Task 4: rédiger la skill et la vérifier (GREEN, REFACTOR)
 
 **Files:** Create: `SKILL.md`, `references/templates.md`.
 
@@ -144,7 +144,7 @@ rm -rf "$D"; exit $fail
 - [ ] **Step 5 : corriger chaque échec**, ajouter la parade, relancer les scénarios touchés jusqu'à réussite.
 - [ ] **Step 6 : commiter** : `feat: skill delegating-to-vibe`.
 
-### Tâche 5 : cycle réel, mesure, installation
+### Task 5: cycle réel, mesure, installation
 
 **Files:** Modify: `tests/results.md`, et la skill selon les constats.
 
