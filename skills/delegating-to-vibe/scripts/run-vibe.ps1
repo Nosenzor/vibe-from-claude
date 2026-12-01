@@ -1,0 +1,155 @@
+﻿# Lance la CLI Vibe sans interface sur un brief et n'affiche qu'un résumé.
+# Codes : 0 réponse complète, 1 autre résultat après lancement, 2 lancement refusé.
+# Les arguments sont lus à la main : aucune invite, et le code 2 pour tout mauvais usage.
+$ErrorActionPreference = 'Continue'
+$tested = '3.2.0'
+$usage = 'usage: run-vibe.ps1 -Worktree <chemin> -Task <tache> -Number <NNN> [-Allow <commande>] [-Resume <session_id>]'
+
+function Stop-Run([string]$Reason) {
+    [Console]::Error.WriteLine("run-vibe: $Reason")
+    exit 2
+}
+
+$names = '-worktree', '-task', '-number', '-allow', '-resume'
+$p = @{}
+for ($i = 0; $i -lt $args.Count; $i += 2) {
+    $key = ([string]$args[$i]).ToLowerInvariant()
+    if ($names -notcontains $key -or $p.ContainsKey($key) -or $i + 1 -ge $args.Count) { Stop-Run $usage }
+    $p[$key] = [string]$args[$i + 1]
+}
+foreach ($key in '-worktree', '-task', '-number') {
+    if (-not $p[$key]) { Stop-Run $usage }
+}
+$task = $p['-task']
+$number = $p['-number']
+
+if ($task -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*\z') { Stop-Run "nom de tâche invalide : $task" }
+if ($number -notmatch '^[0-9]{3}\z') { Stop-Run "numéro attendu sur trois chiffres : $number" }
+$uuid = '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\z'
+if ($p.ContainsKey('-resume') -and $p['-resume'] -notmatch $uuid) {
+    Stop-Run "identifiant de session invalide : $($p['-resume'])"
+}
+
+# La commande ouverte vaut préfixe : rien qui chaîne, redirige ou laisse la suite libre.
+$allow = $null
+if ($p.ContainsKey('-allow')) {
+    $allow = $p['-allow']
+    foreach ($c in '"', '\', ';', '&', '|', '<', '>', '$', '`', "`n", "`r") {
+        if ($allow.Contains($c)) { Stop-Run "caractère interdit dans la commande ouverte : $allow" }
+    }
+    $words = @($allow -split '\s+' | Where-Object { $_ })
+    if ($words.Count -eq 0) { Stop-Run 'commande ouverte vide' }
+    $first = ($words[0] -split '/')[-1] -replace '\.exe$', ''
+    $interpreters = 'python', 'python3', 'py', 'node', 'bash', 'sh', 'cmd', 'powershell', 'pwsh'
+    if ($words.Count -eq 1 -and $interpreters -contains $first) { Stop-Run "interpréteur seul refusé : $allow" }
+    if ('-c', '-m', '-e', '-command' -contains $words[-1]) {
+        Stop-Run "commande ouverte sans fin déterminée : $allow"
+    }
+}
+
+if (-not (Test-Path -LiteralPath $p['-worktree'] -PathType Container)) {
+    Stop-Run "worktree introuvable : $($p['-worktree'])"
+}
+$worktree = (Resolve-Path -LiteralPath $p['-worktree']).ProviderPath.TrimEnd('\', '/')
+$exchange = Join-Path $worktree ".vibe-exchange\$task"
+$brief = Join-Path $exchange "$number-brief.md"
+$reply = Join-Path $exchange "$number-reply.md"
+if (-not (Test-Path -LiteralPath $brief -PathType Leaf)) { Stop-Run "brief introuvable : $brief" }
+if (Test-Path -LiteralPath $reply) { Stop-Run "réponse déjà présente, prends le numéro suivant : $reply" }
+
+if ($env:DELEGATE_VIBE_BIN) {
+    $bin = $env:DELEGATE_VIBE_BIN
+} else {
+    $found = Get-Command vibe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($found) { $bin = $found.Source } else { $bin = Join-Path $HOME '.local\bin\vibe.exe' }
+}
+if (-not (Test-Path -LiteralPath $bin -PathType Leaf)) { Stop-Run "CLI Vibe introuvable : $bin" }
+
+# Hors du worktree : Vibe ne peut pas réécrire les journaux.
+$run = Join-Path ([IO.Path]::GetTempPath()) ('vibe-run-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
+New-Item -ItemType Directory -Path $run -ErrorAction Stop | Out-Null
+$prompt = Join-Path $run 'prompt.txt'
+[IO.File]::WriteAllText($prompt, "Lis .vibe-exchange/$task/$number-brief.md et suis-le.")
+
+$cli = @('--workdir', $worktree, '--prompt-file', $prompt, '--approval-policy', 'accept-edits',
+    '--enabled-tools', 'read_file', '--enabled-tools', 'write_file',
+    '--enabled-tools', 'edit', '--enabled-tools', 'bash',
+    '--max-turns', '30', '--time-limit', '600', '--max-price', '1',
+    '--output', 'text', '--output-dir', $run)
+if ($p.ContainsKey('-resume')) { $cli += '--resume', $p['-resume'] }
+
+# Une autorisation héritée du shell n'atteint jamais la CLI.
+$saved = @{}
+Get-ChildItem Env: | Where-Object { $_.Name -like 'VIBE_TOOLS*' } | ForEach-Object {
+    $saved[$_.Name] = $_.Value
+    Remove-Item "Env:$($_.Name)"
+}
+$encoding = $null
+try { $encoding = [Console]::OutputEncoding; [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
+$stdout = New-Object System.Collections.Generic.List[string]
+$stderr = New-Object System.Collections.Generic.List[string]
+try {
+    if ($null -ne $allow) {
+        $one = '{"allowlist_extra":["' + $allow + '"]}'
+        $env:VIBE_TOOLS = '{"bash":' + $one + ',"powershell":' + $one + ',"git_bash":' + $one + '}'
+    }
+    # 2>&1 rend chaque ligne de stderr intacte, sans le préfixe d'une redirection 2>.
+    & $bin @cli 2>&1 | ForEach-Object {
+        if ($_ -is [System.Management.Automation.ErrorRecord]) { $stderr.Add($_.Exception.Message) }
+        else { $stdout.Add([string]$_) }
+    }
+    $code = $LASTEXITCODE
+} finally {
+    if ($null -ne $allow) { Remove-Item Env:VIBE_TOOLS -ErrorAction SilentlyContinue }
+    foreach ($name in $saved.Keys) { Set-Item "Env:$name" $saved[$name] }
+    if ($encoding) { try { [Console]::OutputEncoding = $encoding } catch {} }
+}
+[IO.File]::WriteAllLines((Join-Path $run 'stdout.txt'), [string[]]$stdout)
+[IO.File]::WriteAllLines((Join-Path $run 'stderr.txt'), [string[]]$stderr)
+
+$null = & (Join-Path $PSScriptRoot 'wait-reply.ps1') -Path $reply -TimeoutSeconds 1 -PollSeconds 1
+if ($LASTEXITCODE -eq 0) { $state = 'READY' }
+elseif (Test-Path -LiteralPath $reply -PathType Leaf) { $state = 'INCOMPLET' }
+else { $state = 'ABSENT' }
+
+# Un export absent ou coupé ne prouve rien.
+$export = $null
+try {
+    $export = Get-Content -LiteralPath (Join-Path $run 'export.json') -Raw -Encoding UTF8 -ErrorAction Stop |
+        ConvertFrom-Json -ErrorAction Stop
+} catch { $export = $null }
+
+$outcome = 'inconnue'; $session = 'inconnue'; $version = 'inconnue'
+$tokensIn = '?'; $tokensOut = '?'; $cost = '?'
+if ($export) {
+    if ($export.outcome) { $outcome = $export.outcome }
+    if ($export.session_id) { $session = $export.session_id }
+    if ($export.vibe_version) {
+        $version = $export.vibe_version
+        if ($version -ne $tested) { $version = "$version (non essayée, attendu $tested)" }
+    }
+    if ($null -ne $export.usage.input_tokens) { $tokensIn = $export.usage.input_tokens }
+    if ($null -ne $export.usage.output_tokens) { $tokensOut = $export.usage.output_tokens }
+    if ($null -ne $export.cost_usd) {
+        $cost = ([double]$export.cost_usd).ToString('0.0###', [Globalization.CultureInfo]::InvariantCulture)
+    }
+}
+$denials = @($stderr | ForEach-Object { if ($_ -match 'Tool call denied:.*') { $Matches[0].TrimEnd() } })
+# Sans export, l'absence de refus signalé ne prouve rien.
+if ($export) { $count = $denials.Count } else { $count = 'inconnu' }
+
+"ETAT: $state"
+"ISSUE: $outcome (code $code)"
+"SESSION: $session"
+"REFUS: $count"
+if ($export) { $denials | ForEach-Object { "- $_" } }
+"CONSOMMATION: entree=$tokensIn sortie=$tokensOut cout_usd=$cost"
+"VERSION: $version"
+"JOURNAUX: $run"
+if (-not $export) {
+    '--- stderr (fin)'
+    $stderr | Select-Object -Last 5
+}
+
+if ($state -eq 'READY' -and $code -eq 0) { exit 0 }
+exit 1
