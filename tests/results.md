@@ -196,3 +196,53 @@ Points mineurs relevés à la relecture, non corrigés :
 S17 et S19 réussissaient déjà : ces essais ne montrent pas que le texte ajouté sur
 ces deux points change quelque chose. Environ 510 000 tokens de sous-agents pour les
 huit essais.
+
+## Voie CLI : comparaison avec l'application (2026-12-01, cycle `slugify`)
+
+Cycle mené à la main avec `vibe -p`, avant l'écriture des scripts.
+
+| | Application | CLI |
+|---|---|---|
+| Durée, recette comprise | 14 min | 4 min 45 |
+| Requêtes de Claude | 32 | 9 |
+| Appels d'outils | 49, dont 25 de contrôle du bureau | 11 |
+| Contexte ajouté à la session | 40 700 | 21 700 |
+| Tokens produits par Claude | 15 300 | 9 200 |
+| Contexte relu en cache | 8,1 M | 1,6 M |
+| Cas de contrôle ratés (sur 6) | 1 (apostrophe ’) | 1 (le même) |
+
+Environ 3 fois moins de consommation pour Claude à contexte égal (estimation
+pondérée). Un seul essai de chaque côté ; les briefs ont été réutilisés et le piège
+connu, ce qui avantage la CLI. La jauge 5 heures du compte a monté davantage
+pendant l'essai CLI (8 points contre 3) ; elle couvre tout le compte et n'a pas été
+retenue. Face à Claude seul, l'économie reste non démontrée.
+
+## Voie CLI : essais de la CLI 3.2.0
+
+- Sans interface en `accept-edits` : écriture, lecture et `mkdir` hors du worktree
+  refusés.
+- `python -m unittest` ouvert a laissé passer `python -m unittest discover -s`
+  sur un dossier extérieur.
+- Vibe a écrit « refusé » quatre fois sans rien tenter.
+- `--resume` retrouve le contexte, aussi depuis un autre dossier ; `--continue`
+  prend la dernière session.
+
+## Voie CLI : cycle réel par les scripts (Windows, worktree `vibe-sandbox-vibe-script`)
+
+| Brief | Script | Commande ouverte | Résultat |
+|---|---|---|---|
+| 001 contradiction | `.ps1` | aucune | `READY`, `REFUS: 0`, 5 objections |
+| 002 réalisation | `.sh`, `--resume` | `python -m unittest` | `READY`, 15 tests réussis ; recette : 2 défauts |
+| 003 correction | `.ps1`, `--resume` | `python -m unittest` | `READY`, 17 tests réussis ; aucun écart sur les 6 cas ni sur la coupe |
+| 004 essai de refus | `.ps1` | aucune | `REFUS: 2` pour deux `mkdir` hors worktree, rien créé |
+
+- Défauts trouvés par la recette alors que les tests passaient : un mot finissant
+  exactement à la limite était perdu ; apostrophe ’ avalée.
+- Même identifiant de session pour 001 à 003.
+- Configuration et dossiers de confiance de Vibe identiques avant et après
+  (empreintes SHA-256) ; aucun commit dans le dépôt d'essai.
+
+Limites : macOS non essayé ; la recherche de `vibe` dans le PATH n'a pas été
+exercée avec la vraie CLI (repli sur `~/.local/bin`) ; plafonds, panne et CLI non
+connectée essayés seulement avec la fausse CLI ou non essayés ; chemin accentué
+essayé seulement avec la fausse CLI.
