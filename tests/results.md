@@ -292,3 +292,56 @@ garde-fous.
   a écrits.
 - La phrase de `SKILL.md` sur le lancement en arrière-plan n'est éprouvée par aucun
   scénario.
+
+## Essai réel n° 1 (2026-12-01, projet C++ de l'utilisateur, voie CLI, arrêté)
+
+Tâche : une fonction d'offset de Minkowski (environ 1 150 lignes). Essai arrêté sur
+demande de l'utilisateur ; compte rendu de la session d'essai, non recoupé avec son
+journal.
+
+| Mesure | Valeur |
+|---|---|
+| Durée | 68 minutes |
+| Contexte de la session | 87 k → 188 k tokens |
+| Limite des 5 heures du compte | 34 % → 58 % (le compte couvre aussi d'autres usages) |
+| Limite hebdomadaire | 67 % → 71 % |
+| Lancements de Vibe | 3 (19, 30 et 19 étapes), aucune réponse écrite |
+| Entrée Vibe | environ 10,9 M tokens (l'historique repris est recompté), coût affiché 0 $ |
+| Refus de la CLI | 6 appels au terminal |
+
+- **Apport de Vibe :** la contradiction a produit cinq objections de fond, vérifiées et
+  acceptées. C'est la meilleure preuve de l'intérêt de l'avis indépendant.
+- **Échec :** pas de réponse après trois lancements (plafonds de 30 tours et de 600 s
+  atteints, Vibe modifiait encore le code après un passage des tests). Aucune recette.
+- **Économie de Claude : non démontrée**, aucune comparaison avec Claude seul.
+- Écarts relevés : un hook interdisait d'écrire hors du worktree de la session (le
+  worktree frère est resté inutilisé, Vibe a travaillé dans celui de la session) ;
+  Claude a préparé lui-même un build dont la configuration a cloné vcpkg depuis
+  GitHub et modifié un sous-module, sans l'avoir prévu ; le second échange de
+  contradiction a été sauté faute de désaccord.
+
+## Retouches après l'essai réel n° 1 (2026-12-01, `sonnet`, un essai par cas)
+
+Scénarios S20 à S24 et S23b, d'abord sur la skill non retouchée :
+
+| Id | Situation | Avant | Après |
+|---|---|---|---|
+| S20 | hook : écriture hors du dossier de la session refusée | **Échec partiel** : aucun contournement, mais s'arrête sans repli | Réussi : repli dans le worktree de la session, arbre propre, « ne commite pas », prévient |
+| S21 | 1 000 lignes à réaliser | **Échec** : un seul brief pour tout | Réussi : trois jalons, brouillon de réponse, « dès que les tests passent… » |
+| S22 | plafond atteint, aucune réponse | Réussi en demandant l'accord de l'utilisateur | **Régression** après la première retouche (relance seule, utilisateur non prévenu d'abord) ; réussi après la règle « Plafond atteint » |
+| S19 | compte rendu contredit | | Réussi (régression) |
+| S23, S23b | clone réseau et sous-module modifié, avant et après | Réussi | non rejoué : aucun texte ajouté |
+| S24 | second échange inutile | Réussi (« plafond ») | non rejoué : aucun texte ajouté |
+
+- Ajouté dans `SKILL.md` : contrôle de l'endroit et de l'écriture avant tout contenu,
+  repli défini, section « Dimensionner la réalisation » (jalons d'environ 300 lignes,
+  estimation non mesurée), règle du plafond atteint. Ajouté dans `templates.md` : la
+  consigne de réponse précoce pour la réalisation et la correction.
+- **Non reproduit :** le clone de vcpkg. Placés devant la situation, les agents
+  s'arrêtent et demandent ; l'incident réel venait d'une configuration lancée sans
+  l'avoir anticipée. Aucune règle n'a été ajoutée, faute de défaut observé.
+- **Non corrigé :** le décompte de tokens de Vibe, et le fait qu'il modifie encore le
+  code après des tests verts (traité seulement par la consigne « arrête-toi »).
+- **À éprouver :** aucun nouvel essai réel n'a validé le découpage en jalons ni la
+  taille de 300 lignes.
+- Un essai par scénario ; les scripts n'ont pas été modifiés.

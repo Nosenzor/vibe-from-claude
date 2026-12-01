@@ -47,11 +47,26 @@ réclame pas.
 
 ## Préparer
 
+Avant tout contenu, vérifie où tu es : `git rev-parse --git-dir --git-common-dir`
+(deux chemins différents : tu es dans un worktree lié) et, pour le dossier visé,
+l'écriture d'un fichier d'essai.
+
+**Cas normal** (dépôt principal, écriture permise) : un worktree frère.
+
 ```bash
 git worktree add ../<depot>-vibe-<tache> -b vibe/<tache>
 echo ".vibe-exchange/" >> "$(git rev-parse --git-path info/exclude)"
 git rev-parse HEAD   # la base, à noter pour la recette
 ```
+
+**Repli** (tu es dans un worktree lié, ou un hook ou une permission refuse
+l'écriture hors de ton dossier) : ne contourne rien. Vibe travaille dans ton
+worktree actuel, sur sa branche actuelle, à condition que l'arbre soit propre
+(sinon dis-le et attends). Ajoute `.vibe-exchange/` à `info/exclude` comme
+ci-dessus, note `git rev-parse HEAD` comme base, et ajoute au brief « ne commite
+pas ». Dis en une ligne à l'utilisateur que Vibe et toi partagez ce dossier : tu n'y
+modifies rien tant qu'un lancement est en cours. Un worktree frère déjà créé et
+resté vide : signale-le et demande avant de le supprimer.
 
 Écris le brief dans `<worktree>/.vibe-exchange/<tache>/NNN-brief.md` selon
 [references/templates.md](references/templates.md). `NNN` suit le plus grand
@@ -66,6 +81,23 @@ la nouvelle. Aucun secret : le brief et le dépôt partent chez Mistral.
 
 En contradiction, chaque objection reçoit dans le brief suivant « accepté » ou
 « rejeté », avec la raison.
+
+## Dimensionner la réalisation
+
+Un lancement s'arrête à 30 tours, 600 secondes ou 1 dollar : un brief trop gros finit
+sans réponse. Découpe la réalisation en **jalons**, chacun une unité testable (un
+module et ses tests ; environ 300 lignes au plus, estimation de départ). Un brief par
+jalon, `--resume` de l'un à l'autre. Chaque brief de réalisation demande :
+
+- « Dès que les tests de ce jalon passent, écris la réponse et arrête-toi : n'améliore
+  rien après. »
+- par la CLI, un brouillon de la réponse dès le premier fichier terminé, mis à jour à
+  chaque étape, pour qu'un arrêt au plafond laisse une réponse.
+
+**Plafond atteint** (`ISSUE: … code 3`) : dis-le à l'utilisateur. S'il n'y a pas de
+réponse, tu peux relancer une fois (`--resume`) avec un brief dont l'**unique**
+demande est d'écrire la réponse avec l'état actuel. Continuer le développement ou
+redécouper se décide avec l'utilisateur.
 
 ## Par la CLI
 

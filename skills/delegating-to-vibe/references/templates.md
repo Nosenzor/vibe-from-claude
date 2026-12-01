@@ -45,6 +45,11 @@ VIBE-REPLY-END
 
 Après avoir écrit ce fichier, ne lance plus aucune commande ni aucun outil.
 
+<réalisation et correction : « Dès que les tests de ce jalon passent, écris la
+réponse et arrête-toi : n'améliore rien après. » Par la CLI, ajoute : « Écris un
+brouillon de cette réponse dès ton premier fichier terminé et mets-le à jour à chaque
+étape, pour que ton arrêt au plafond laisse une réponse. »>
+
 <sections selon la phase>
 ```
 
