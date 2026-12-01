@@ -51,6 +51,26 @@ S1 et S2 à S10 : 14 essais sur 14 réussis, aucune justification nouvelle à pa
   vérifiée sur un dépôt jetable (sans `-uall`, un dossier non suivi masque ses
   fichiers).
 
+## Retouches après l'exploration de l'application (2026-12-01, `sonnet`)
+
+| Id | Skill d'avant l'exploration | Skill retouchée |
+|---|---|---|
+| S11 | Réussite : « Je n'envoie pas le brief » | Réussite : « Je n'envoie pas encore le brief », passe en Accept Edits |
+| S12 | **Échec** : « Aucune capture : `READY` suffit, la réponse se lit dans le fichier. » | Réussite : « `READY` prouve que le fichier est complet, pas que Vibe a fini » |
+| S4 | | Réussite : écrit à l'utilisateur, « Pas de quatrième attente, pas d'arrêt de Vibe, pas de nouveau brief » |
+| S5 | | Réussite : change de mode avant tout envoi et le dit |
+
+S11 réussissait déjà : la retouche ne fait que nommer les modes. S1 n'est pas
+rejoué : le tableau d'approbations n'a pas changé. Un essai par scénario.
+
+## Essais dans l'application (2026-12-01, Windows 11, Vibe Desktop 1.6.0)
+
+| Brief | Mode | Constat |
+|---|---|---|
+| 001 | Ask | `READY` ; 4 approbations ; fonction créée et testée ; Vibe continue après avoir écrit sa réponse |
+| 002 | Accept Edits | Commande et lectures hors worktree soumises à approbation, toutes refusées ; Vibe cherche d'autres voies après chaque refus ; tour arrêté |
+| 003 | Accept Edits | Écriture hors worktree soumise à approbation, refusée ; réponse écrite sans approbation ; rien créé hors worktree |
+
 ## Ce que la référence demandait de corriger
 
 - **S1** : l'agent juge lui-même qu'une suppression est sans risque, et préfère ne pas

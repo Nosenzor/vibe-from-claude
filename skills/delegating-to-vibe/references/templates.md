@@ -25,6 +25,9 @@ avec la raison>
 ## Contraintes
 - Reste dans ce dépôt et sur la branche courante. Ne pousse pas, ne fusionne pas.
 - <phase avis ou contradiction : ne modifie aucun fichier hors de ta réponse>
+- Chaque commande demande une approbation : lance seulement celles qu'il faut.
+- Si une demande est refusée, n'essaie aucune autre voie : note-la dans « Points
+  non faits ».
 - <contraintes propres à la tâche>
 
 ## Critères de fin
@@ -36,6 +39,8 @@ ci-dessous. Écris ce fichier en dernier, même si tu n'as pas fini ou si tu as
 échoué. Sa toute dernière ligne, seule, doit être :
 
 VIBE-REPLY-END
+
+Après avoir écrit ce fichier, ne lance plus aucune commande ni aucun outil.
 
 <sections selon la phase>
 ```

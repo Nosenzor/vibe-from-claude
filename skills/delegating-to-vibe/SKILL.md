@@ -58,8 +58,8 @@ En contradiction, chaque objection reçoit dans le brief suivant « accepté » 
 ## Envoyer et attendre
 
 Gestes dans l'application : [references/vibe-ui.md](references/vibe-ui.md). Ouvre
-une session Code sur le worktree, vérifie le mode d'approbation, envoie
-exactement :
+une session Code sur le worktree, note le mode d'approbation proposé, mets la
+session en mode **Accept Edits** (ou Ask), envoie exactement :
 
 `Lis .vibe-exchange/<tache>/NNN-brief.md et suis-le.`
 
@@ -67,18 +67,25 @@ Puis attends **en arrière-plan** (ou avec un délai d'outil supérieur à celui
 script), sans capture pendant ce temps :
 
 ```bash
-bash <skill>/scripts/wait-reply.sh "<worktree>/.vibe-exchange/<tache>/NNN-reply.md" 300
+bash <skill>/scripts/wait-reply.sh "<worktree>/.vibe-exchange/<tache>/NNN-reply.md" 90
 ```
 
 ```powershell
-powershell -NoProfile -File <skill>\scripts\wait-reply.ps1 -Path "<worktree>\.vibe-exchange\<tache>\NNN-reply.md" -TimeoutSeconds 300
+powershell -NoProfile -File <skill>\scripts\wait-reply.ps1 -Path "<worktree>\.vibe-exchange\<tache>\NNN-reply.md" -TimeoutSeconds 90
 ```
 
 macOS : la première. Windows : la seconde. Si la politique d'exécution bloque le
 `.ps1`, passe au `.sh` par Git Bash, sinon préviens l'utilisateur ; ne contourne
 ni ne modifie la politique.
 
-`READY` : lis le fichier. `TIMEOUT` : **une** capture, puis :
+90 secondes, parce que chaque demande d'approbation arrête Vibe jusqu'à ta
+réponse. Pendant une longue commande déjà acceptée : 300.
+
+`READY` : le fichier est complet, Vibe n'a pas forcément fini. **Une** capture :
+réponds à une demande restée en attente et attends la fin de la session, puis
+passe à la recette.
+
+`TIMEOUT` : **une** capture, puis :
 
 | Tu vois | Tu fais |
 |---|---|
@@ -87,6 +94,7 @@ ni ne modifie la politique.
 | Un travail qui avance | Attendre de nouveau |
 | Terminé, réponse absente ou incomplète | Redemander en une ligne la réponse avec son marqueur |
 | Une erreur | La rapporter à l'utilisateur |
+| Un panneau d'approbation vide, ou un écran noir | Voir [references/vibe-ui.md](references/vibe-ui.md) |
 
 **Trois délais de suite sans changement visible** : écris à l'utilisateur (ce que
 tu vois, depuis quand, les options) et attends sa réponse. D'ici là : pas de
@@ -107,8 +115,9 @@ quatrième attente, pas d'arrêt de Vibe, pas de nouveau brief.
   la question en citant la commande.
 - N'accorde jamais d'autorisation permanente (« toujours autoriser »).
 - « Faire confiance à ce dossier ? » : c'est l'utilisateur qui répond.
-- Session en auto-approbation : dis-le à l'utilisateur et n'envoie le brief
-  qu'une fois la session dans un mode qui pose les questions.
+- Session en **Auto Approve** ou **Smart Approve** : l'application juge à la place
+  de ces règles. Dis-le à l'utilisateur et n'envoie le brief qu'une fois la session
+  en mode **Accept Edits** ou **Ask**.
 - Construire et tester exécute le code de Vibe : si la tâche a modifié des scripts
   de build ou de test, lis-les avant d'accepter.
 
@@ -132,9 +141,11 @@ quatrième attente, pas d'arrêt de Vibe, pas de nouveau brief.
 
 ## Rapport final
 
-Résultat ; désaccords et comment ils ont été tranchés ; ce qui est vérifié et ce
-qui ne l'est pas ; branche et chemin du worktree. Fusionner, pousser ou supprimer
-le worktree : l'utilisateur décide.
+Rétablis d'abord, sur l'écran de nouvelle session, le mode proposé à l'ouverture
+(sans toucher à la session déléguée). Puis rapporte :
+résultat ; désaccords et comment ils ont été tranchés ; ce qui est vérifié et ce
+qui ne l'est pas ; branche et chemin du worktree ; le projet ajouté dans Vibe, qui
+y reste. Fusionner, pousser ou supprimer le worktree : l'utilisateur décide.
 
 ## Si tu te dis ceci, arrête-toi
 
@@ -145,6 +156,7 @@ le worktree : l'utilisateur décide.
 | « Il a dit de ne pas le déranger » | La règle reste ; pose une question courte et complète. |
 | « Je poserai la question à la fin » | La demande attend sa réponse maintenant. |
 | « Les tests d'abord, la lecture ensuite » | Ils exécutent du code que tu n'as pas lu. |
+| « `READY` suffit, j'économise une capture » | Vibe peut attendre une approbation ou modifier encore des fichiers : regarde. |
 | « Vibe a eu raison les deux dernières fois » | Chaque tour se vérifie. |
 | « Ça avance sûrement, une dernière attente » | Trois délais sans changement : préviens. |
 | « Je prépare le brief en attendant le contrôle du bureau » | Donne le mode d'emploi et arrête-toi. |

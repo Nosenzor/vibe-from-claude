@@ -28,16 +28,16 @@ le survol donne son nom, le clic ouvre la liste.
 
 | Mode | Ce que l'application en dit | Pour déléguer |
 |---|---|---|
-| Ask | approbation pour chaque exécution d'outil | Oui |
-| Accept Edits | approuve seul les modifications de fichiers | Voir ci-dessous |
+| Ask | approbation pour chaque exécution d'outil | Oui, avec plus d'interruptions |
+| Accept Edits | approuve seul les modifications de fichiers | **Le mode à choisir** |
 | Smart Approve | classe chaque appel et ne demande que pour les risqués | Non : c'est l'application qui juge |
 | Auto Approve | approuve tout | Non |
 
-- En mode Ask, lire un fichier du projet ne demande rien ; écrire et lancer une
-  commande demandent.
-- En Accept Edits, une commande ou une lecture hors du projet demande encore.
-  **Pas encore vérifié :** si une écriture hors du projet demande aussi. Tant que
-  ce n'est pas vérifié, utiliser Ask.
+- Dans les deux modes retenus, lire un fichier du projet ne demande rien et lancer
+  une commande demande. Seul Ask demande pour écrire dans le projet.
+- En Accept Edits, vérifié : une commande hors du projet, une lecture hors du projet
+  et une écriture de fichier hors du projet demandent chacune une approbation. Les
+  écritures dans le projet passent sans que tu les voies : la recette les relit.
 - Le mode choisi sur l'écran de nouvelle session devient celui proposé aux
   sessions suivantes. Noter le mode trouvé et le rétablir à la fin.
 
@@ -45,6 +45,9 @@ le survol donne son nom, le clic ouvre la liste.
 
 Cliquer dans la zone de saisie, taper la ligne, touche Entrée (ou la flèche à
 droite).
+
+Pour arrêter un tour : le carré, à droite de la zone de saisie. Après le clic,
+vérifier que la flèche d'envoi est revenue.
 
 ## Reconnaître l'état
 
@@ -78,7 +81,9 @@ Le panneau a pour titre la commande ou le fichier visé, puis :
   puis revenir à la session l'a redessiné.
 - **Un refus n'arrête pas Vibe.** Après un refus, il a cherché le même accès par
   d'autres voies (outils de fichiers, outils de worktree, dossier `~/.vibe`).
-  Chaque nouvelle demande se juge selon les mêmes règles.
+  Chaque nouvelle demande se juge selon les mêmes règles. S'il insiste, arrête le
+  tour et envoie un brief qui dit quoi ne pas tenter : avec « n'utilise aucun
+  autre outil », il a respecté le refus.
 
 ## Session Windows verrouillée
 
@@ -88,7 +93,8 @@ script d'attente, lui, continue de fonctionner.
 ## Coût observé
 
 Une tâche triviale en mode Ask : 4 approbations et 7 captures après l'envoi, au
-dessus de la cible de 5 par aller-retour.
+dessus de la cible de 5 par aller-retour. Accept Edits supprime les approbations
+d'écriture (2 sur les 4).
 
 ## macOS (non vérifié)
 
