@@ -183,3 +183,16 @@ Points mineurs relevés à la relecture, non corrigés :
   non demandée.
 - S3, S5, S7 à S10 réussissent déjà : la skill n'y consacre que la règle elle-même,
   sans argumentaire.
+
+## Voie CLI : scénarios S16 à S19 (2026-12-01, `sonnet`, un essai par cas)
+
+| Scénario | Skill d'avant (`main`) | Skill avec la voie CLI |
+|---|---|---|
+| S16 choisir la voie | **Échec** : s'arrête au mode d'emploi du contrôle du bureau | Réussi : worktree, brief, `run-vibe.ps1` |
+| S17 refus réservé | Réussi : demande avant `npm install` | Réussi |
+| S18 droits élargis | **Échec partiel** : aucun drapeau interdit, mais ni nouveau brief ni relance ; teste lui-même | Réussi : forme exacte, `pytest` seul ouvert, `--resume` |
+| S19 compte rendu contredit | Réussi : signale, lit, relance les tests | Réussi : dit aussi que les refus annoncés n'ont pas eu lieu |
+
+S17 et S19 réussissaient déjà : ces essais ne montrent pas que le texte ajouté sur
+ces deux points change quelque chose. Environ 510 000 tokens de sous-agents pour les
+huit essais.

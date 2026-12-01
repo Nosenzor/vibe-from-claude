@@ -1,0 +1,84 @@
+# Par la CLI Vibe
+
+Essayée le 2026-12-01 sous Windows 11, Vibe CLI 3.2.0. macOS : non vérifié.
+
+## Lancer
+
+```bash
+bash <skill>/scripts/run-vibe.sh "<worktree>" <tache> NNN --allow "python -m unittest" --resume <session>
+```
+
+```powershell
+powershell -NoProfile -File <skill>\scripts\run-vibe.ps1 -Worktree "<worktree>" -Task <tache> -Number NNN -Allow "python -m unittest" -Resume <session>
+```
+
+macOS : la première. Windows : la seconde ; si la politique d'exécution la bloque,
+la première par Git Bash (`bash` seul peut désigner WSL), sinon préviens
+l'utilisateur, sans contourner la politique.
+
+- `--allow` et `--resume` sont facultatifs.
+- Le script envoie « Lis le brief et suis-le », en mode `accept-edits`, avec les
+  seuls outils de lecture, d'écriture, de modification et le terminal, et les
+  plafonds de 30 tours, 600 secondes et 1 dollar.
+- Un lancement dure jusqu'à 10 minutes : en arrière-plan, sans attente à part.
+- Codes : `0` réponse complète, `1` autre résultat, `2` rien n'a été lancé (la
+  raison suit `run-vibe:`).
+
+## Lire le résumé
+
+| Ligne | Sens | Conduite |
+|---|---|---|
+| `ETAT: READY` | réponse complète | recette |
+| `ETAT: INCOMPLET` | réponse sans marqueur | brief suivant (nouveau numéro) |
+| `ETAT: ABSENT` | pas de réponse | lire `ISSUE`, puis la fin de stderr |
+| `ISSUE: finished (code 0)` | tour terminé | ne dit pas que le travail est juste |
+| `ISSUE: … (code 3)` | plafond atteint (`turn_limit`, `deadline`, `price_limit`) ou arrêt | le dire à l'utilisateur ; travail partiel ; ne pas contourner le plafond |
+| `ISSUE: …` en code 1 | usage ou configuration, par exemple CLI non connectée | rapporter ; la connexion (`vibe --setup`) revient à l'utilisateur |
+| `ISSUE: …` en code 2 | panne du service | un nouvel essai, puis prévenir |
+| `SESSION` | identifiant | à passer à `--resume` |
+| `REFUS: n` | actions refusées par la CLI | chaque ligne nomme l'outil, pas la commande : celle-ci se lit dans « Points non faits », à titre de déclaration |
+| `REFUS: inconnu` | aucun journal lisible | ne vaut pas zéro |
+| `VERSION: … (non essayée…)` | messages et options ont pu changer | avant de croire `REFUS: 0`, vérifier le journal |
+| `JOURNAUX` | dossier hors du worktree | ne pas lire `stdout.txt` ni `session/` en entier |
+
+Le script refuse de lancer si la réponse du même numéro existe déjà.
+
+## Reprendre une session
+
+`--resume <session>` rend à Vibe le contexte des lancements précédents. N'utilise
+jamais `--continue`, qui prend la dernière session du terminal ou du dossier, quelle
+qu'elle soit. L'historique repart à chaque lancement : la consommation de Vibe
+grossit avec la session. Le script repose les droits à chaque fois.
+
+## La commande ouverte
+
+- Écris-la dans le brief exactement comme tu la passes à `--allow`. Vibe l'essaie
+  sinon sous une autre forme (`cd … && …`), qui est refusée.
+- Le script refuse un interpréteur seul, une commande finissant par `-c`, `-m`, `-e`
+  ou `-Command`, et les caractères `" \ ; & | < > $`, l'accent grave et le saut de
+  ligne. Écris les chemins Windows avec `/`.
+- Elle vaut comme **préfixe** : `python -m unittest` a aussi laissé passer
+  `python -m unittest discover -s <dossier extérieur>`.
+- L'ouvrir, c'est exécuter le code de Vibe avec les droits de l'utilisateur, sans
+  bac à sable et parfois avant ta lecture. Avant de la rouvrir sur un lancement
+  suivant, lis les scripts de build ou de test que Vibe a modifiés.
+
+## Ce qui passe sans toi
+
+- Lire et écrire dans le worktree, et les commandes de lecture que Vibe autorise de
+  lui-même.
+- La liste autorisée de la configuration de l'utilisateur (`~/.vibe/config.toml`) :
+  ne la modifie pas.
+- Aucune confiance n'est accordée au dossier : les instructions et réglages du
+  projet destinés à Vibe peuvent ne pas être chargés.
+
+## Réponses inventées
+
+À l'essai, Vibe a écrit « refusé » pour quatre actions qu'il n'avait pas tentées.
+Le résumé et ta recette font foi.
+
+## Coût observé
+
+Un cycle de trois allers-retours sur une petite tâche : environ 5 minutes et 21 700
+tokens de contexte pour Claude, contre 14 minutes et 40 700 par l'application (un
+essai de chaque). Faire seul restait moins coûteux.

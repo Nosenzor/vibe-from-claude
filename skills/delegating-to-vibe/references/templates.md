@@ -25,9 +25,10 @@ avec la raison>
 ## Contraintes
 - Reste dans ce dépôt et sur la branche courante. Ne pousse pas, ne fusionne pas.
 - <phase avis ou contradiction : ne modifie aucun fichier hors de ta réponse>
-- Chaque commande demande une approbation : lance seulement celles qu'il faut.
+- <ligne sur les commandes, selon la voie : voir ci-dessous>
 - Si une demande est refusée, n'essaie aucune autre voie : note-la dans « Points
   non faits ».
+- N'écris « refusé » ou « réussi » que pour un appel que tu as réellement fait.
 - N'ajuste jamais un test à un défaut : laisse-le échouer et signale-le dans
   « Désaccords ».
 - <contraintes propres à la tâche>
@@ -46,6 +47,14 @@ Après avoir écrit ce fichier, ne lance plus aucune commande ni aucun outil.
 
 <sections selon la phase>
 ```
+
+## Ligne sur les commandes
+
+| Voie | Ligne à écrire |
+|---|---|
+| Application | Chaque commande demande une approbation : lance seulement celles qu'il faut. |
+| CLI, commande ouverte | Seule commande autorisée : `<commande>`, exactement sous cette forme (sans `cd`, redirection ni enchaînement). |
+| CLI, sans commande | Aucune commande ne t'est ouverte. |
 
 ## Sections de la réponse
 
