@@ -130,3 +130,8 @@ powershell -NoProfile -File tests\run-vibe.test.ps1
 ```
 
 Les tests de `run-vibe` utilisent une fausse CLI : ils n'appellent pas Mistral.
+
+## Licence
+
+[MIT](LICENSE). Le logiciel est fourni sans garantie, y compris pour ce que Vibe fait
+sur votre machine en auto-approve.
