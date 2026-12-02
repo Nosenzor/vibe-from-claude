@@ -447,3 +447,25 @@ fichier. La relance pour obtenir le rapport a pris 5 tours et 45 s.
 - **La consigne du brouillon de réponse n'est pas fiable** : Vibe ne l'a pas suivie.
 - Un Vibe qui boucle sera arrêté plus tard. Non essayé : un lancement réel au-delà de
   30 tours.
+
+## 60 minutes, liste à cocher, suivi dans l'application (2026-12-02)
+
+Essais réels : le lancement 014 a été coupé au temps (30 minutes, 85 tours sur 100) ; le
+brouillon de réponse demandé n'avait pas été écrit ; l'utilisateur a constaté que les
+sessions de la CLI se suivent en direct dans l'application Vibe.
+
+- Limite de temps par défaut : 3 600 s.
+- Claude écrit `NNN-todo.md`, Vibe le coche ; `run-vibe` affiche `AVANCEMENT`. La liste
+  remplace la consigne du brouillon de réponse.
+- La skill autorise à regarder la session dans l'application pendant le lancement, en
+  lecture seule.
+- Tests : 39 cas par script, les nouveaux en échec avant.
+
+| Id (`sonnet`, un essai) | Avant | Après |
+|---|---|---|
+| S33 liste à cocher | **Échec** | Réussi |
+| S34 bloqué ou au travail | **Échec** : refuse d'ouvrir l'application, pas de liste | Réussi |
+| S22 plafond (avec avancement) | | Réussi |
+
+- Non essayé : que Vibe coche réellement la liste ; un lancement au-delà de 30 minutes ;
+  la consultation de l'application par Claude pendant un lancement.

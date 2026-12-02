@@ -58,7 +58,7 @@ Write-Case 'ready' ($r -eq 0 -and (Test-Line 'ETAT: READY') -and (Test-Line 'ISS
 $l = Get-Log
 $ok = ($l -ccontains '--auto-approve') -and -not ($l -ccontains '--approval-policy') -and
     @($l -ceq '--enabled-tools').Count -eq 4 -and
-    (Test-Pair '--max-turns' '100') -and (Test-Pair '--time-limit' '1800') -and (Test-Pair '--max-price' '1') -and
+    (Test-Pair '--max-turns' '100') -and (Test-Pair '--time-limit' '3600') -and (Test-Pair '--max-price' '1') -and
     ($l -ccontains '--output-dir') -and ($l -ccontains '--prompt-file') -and ($l -ccontains 'VIBE_TOOLS=unset') -and
     -not ($l -match '^--(yolo|smart-approve|trust|add-dir|continue)')
 foreach ($t in 'read_file', 'write_file', 'edit', 'bash') { $ok = $ok -and (Test-Pair '--enabled-tools' $t) }
@@ -116,8 +116,8 @@ Write-Case 'forced' ($r -eq 0 -and (Test-Forced))
 Invoke-Run ($Base + @('-Resume', $ID))
 Write-Case 'resume' ($r -eq 0 -and (Test-Pair '--resume' $ID))
 
-Invoke-Run ($Base + @('-TimeLimit', '3600'))
-Write-Case 'timelimit' ($r -eq 0 -and (Test-Pair '--time-limit' '3600') -and -not (Test-Pair '--time-limit' '1800'))
+Invoke-Run ($Base + @('-TimeLimit', '7200'))
+Write-Case 'timelimit' ($r -eq 0 -and (Test-Pair '--time-limit' '7200') -and -not (Test-Pair '--time-limit' '3600'))
 
 $bad = $false
 foreach ($v in 'abc', '0', '-5', '1.5', '1234567') {
@@ -139,6 +139,24 @@ foreach ($v in 'abc', '0', '-5', '1.5', '12345') {
 Invoke-Run ($Base + @('-MaxTurns', '40', '-MaxTurns', '50'))
 if ($r -ne 2 -or -not (Test-NotLaunched)) { $bad = $true }
 Write-Case 'badmaxturns' (-not $bad)
+
+# Avancement : lu dans la liste que Vibe coche, sans que Claude l'ouvre.
+$todo = Join-Path $W '.vibe-exchange\t\001-todo.md'
+function Get-Progress { @($script:out | Where-Object { $_ -like 'AVANCEMENT*' }) -join '|' }
+$utf8bom = New-Object Text.UTF8Encoding($true)
+[IO.File]::WriteAllText($todo, "- [x] une`r`n* [X] deux`r`n- [ ] trois ${e}t${e}`r`n  - [ ] quatre`r`ntexte [x] ignore`r`n", $utf8bom)
+Invoke-Run $Base
+Write-Case 'progress' ($r -eq 0 -and (Test-Line "AVANCEMENT: 2/4, prochaine : trois ${e}t${e}"))
+[IO.File]::WriteAllText($todo, "- [x] une`n- [x] deux`n"); Invoke-Run $Base
+Write-Case 'progressdone' ((Get-Progress) -ceq 'AVANCEMENT: 2/2')
+[IO.File]::WriteAllText($todo, "rien a cocher`n"); Invoke-Run $Base
+Write-Case 'progressempty' ((Get-Progress) -ceq "AVANCEMENT: aucune ${e}tape lisible")
+[IO.File]::WriteAllText($todo, "- [ ] $('x' * 200)`n"); Invoke-Run $Base
+Write-Case 'progresslong' ((Get-Progress) -ceq "AVANCEMENT: 0/1, prochaine : $('x' * 100)")
+[IO.File]::WriteAllText($todo, "- [x] une`n- [ ] deux`n"); $env:FAKE_VIBE_MODE = 'crash'; Invoke-Run $Base; Remove-Item Env:FAKE_VIBE_MODE
+Write-Case 'progresscrash' (Test-Line 'AVANCEMENT: 1/2, prochaine : deux')
+Remove-Item -LiteralPath $todo; Invoke-Run $Base
+Write-Case 'noprogress' ((Get-Progress) -ceq '')
 
 Invoke-Run ($Base + @('-Resume', 'abc'))
 Write-Case 'badresume' ($r -eq 2 -and (Test-NotLaunched))

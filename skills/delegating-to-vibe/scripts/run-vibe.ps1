@@ -32,7 +32,7 @@ foreach ($key in '-worktree', '-task', '-number') {
 if ($p.ContainsKey('-allow') -and -not $restricted) {
     Stop-Run "-Allow ne vaut qu'avec -Restricted : sans lui, tout est déjà approuvé"
 }
-$timeLimit = '1800'
+$timeLimit = '3600'
 if ($p.ContainsKey('-timelimit')) { $timeLimit = $p['-timelimit'] }
 if ($timeLimit -notmatch '^[1-9][0-9]{0,5}\z') { Stop-Run "durée attendue en secondes : $timeLimit" }
 $maxTurns = '100'
@@ -205,8 +205,27 @@ $denials = @($stderr | ForEach-Object { if ($_ -match 'Tool call denied:.*') { $
 # Sans export, l'absence de refus signalé ne prouve rien.
 if ($export) { $count = $denials.Count } else { $count = 'inconnu' }
 
+# Avancement : les cases que Vibe coche dans la liste écrite à côté du brief.
+$progress = $null
+$todo = Join-Path $exchange "$number-todo.md"
+if (Test-Path -LiteralPath $todo -PathType Leaf) {
+    $items = @(Get-Content -LiteralPath $todo -Encoding UTF8 | Where-Object { $_ -match '^\s*[-*] \[[ xX]\] ' })
+    if ($items.Count -eq 0) {
+        $progress = 'aucune étape lisible'
+    } else {
+        $ticked = @($items | Where-Object { $_ -match '^\s*[-*] \[[xX]\] ' }).Count
+        $progress = "$ticked/$($items.Count)"
+        $next = $items | Where-Object { $_ -match '^\s*[-*] \[ \] ' } | Select-Object -First 1
+        if ($next) {
+            $next = $next -replace '^\s*[-*] \[ \] ', ''
+            $progress += ", prochaine : $($next.Substring(0, [Math]::Min(100, $next.Length)))"
+        }
+    }
+}
+
 "MODE: $mode"
 "ETAT: $state"
+if ($progress) { "AVANCEMENT: $progress" }
 "ISSUE: $outcome (code $code)"
 "SESSION: $session"
 "REFUS: $count"

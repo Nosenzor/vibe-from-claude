@@ -88,6 +88,10 @@ resté vide : signale-le et demande avant de le supprimer.
 numéro présent (`001` au départ) : une ancienne réponse complète serait prise pour
 la nouvelle. Aucun secret : le brief et le dépôt partent chez Mistral.
 
+En `realisation` et `correction`, écris à côté `NNN-todo.md` : 4 à 8 étapes concrètes et
+vérifiables en cases `- [ ]`, dont le retrait des traces temporaires. Vibe les coche au
+fil de l'eau : c'est ton suivi, et ce qui reste après un arrêt.
+
 | Demande de l'utilisateur | Phases | Limite avant qu'il tranche |
 |---|---|---|
 | Un avis | `avis` | |
@@ -99,7 +103,7 @@ En contradiction, chaque objection reçoit dans le brief suivant « accepté » 
 
 ## Dimensionner la réalisation
 
-Un lancement s'arrête à 100 tours, 30 minutes ou 1 dollar : un brief trop gros finit
+Un lancement s'arrête à 100 tours, 60 minutes ou 1 dollar : un brief trop gros finit
 sans réponse. Découpe la réalisation en **jalons**, chacun une unité testable (un
 module et ses tests ; environ 300 lignes au plus, estimation de départ). Un brief par
 jalon, chacun dans une **session neuve**, sans `--resume` : le brief reprend l'état
@@ -108,17 +112,18 @@ jalon en cours (correction, réponse manquante). Chaque brief de réalisation de
 
 - « Dès que les tests de ce jalon passent, écris la réponse et arrête-toi : n'améliore
   rien après. »
-- par la CLI, un brouillon de la réponse dès le premier fichier terminé, mis à jour à
-  chaque étape, pour qu'un arrêt au plafond laisse une réponse.
+- de cocher chaque étape de la liste dès qu'elle est finie, avec une ligne de résultat
+  ou de blocage.
 
-**Plafond atteint** (`ISSUE: … code 3`) : dis-le à l'utilisateur. S'il n'y a pas de
-réponse, tu peux relancer une fois (`--resume`) avec un brief dont l'**unique**
-demande est d'écrire la réponse avec l'état actuel. Continuer le développement ou
-redécouper se décide avec l'utilisateur.
+**Plafond atteint** (`ISSUE: … code 3`) : dis-le à l'utilisateur, avec l'avancement. S'il
+n'y a pas de réponse et que la liste et le diff ne suffisent pas, tu peux relancer une
+fois (`--resume`) avec un brief dont l'**unique** demande est d'écrire la réponse.
+Continuer le développement ou redécouper se décide avec l'utilisateur ; le brief de la
+session neuve reprend alors les étapes non cochées.
 
 ## Par la CLI
 
-Lance le script **en arrière-plan**, jamais `vibe` directement. Il peut durer 30
+Lance le script **en arrière-plan**, jamais `vibe` directement. Il peut durer 60
 minutes, alors qu'un outil au premier plan est coupé à 10 : au premier plan, le
 lancement serait perdu. `--time-limit <secondes>` (`-TimeLimit` en PowerShell) change
 la limite, par exemple pour un build long ; `--max-turns <n>` (`-MaxTurns`) change
@@ -137,6 +142,20 @@ mode, ouvre une session neuve.
 La variante PowerShell, le sens de chaque ligne du résumé et la conduite à tenir
 sont dans [references/vibe-cli.md](references/vibe-cli.md). Lis le résumé, puis la
 réponse dans son fichier. `--resume` reprend le `SESSION` du lancement précédent.
+
+## Savoir où il en est
+
+Pendant un lancement, par exemple quand l'utilisateur demande s'il est bloqué :
+
+1. Lis `NNN-todo.md` : cases cochées et lignes de résultat.
+2. Si le doute reste, les sessions de la CLI se suivent en direct dans l'application
+   Vibe, sous le nom « Lis .vibe-exchange/<tache>/NNN-brief.md… ». Avec le contrôle du
+   bureau, ouvre la session et regarde, une capture : tu n'y saisis rien, ne cliques sur
+   aucun bouton, ne changes aucun mode. Sinon, propose à l'utilisateur d'y regarder.
+
+Seulement tant que le lancement tourne (la session est alors cadenassée) : ouverte après
+coup, l'application peut la retenir. N'arrête pas le lancement de toi-même. Une longue
+commande ou un long appel au modèle n'est pas un blocage.
 
 ## Par l'application
 
@@ -250,7 +269,9 @@ configuration de Vibe. « Faire confiance à ce dossier ? » revient à l'utilis
    diff. Tests et configuration d'abord (test supprimé,
    assertion affaiblie), puis le code. Gros diff : fichier par fichier ; les
    fichiers générés ou de verrouillage peuvent être sautés, et tu le dis.
-3. Relance toi-même les tests, en n'affichant que le résumé et les échecs.
+3. Une case cochée est une déclaration : vérifie ce qu'elle annonce, et que les traces
+   de débogage ajoutées par Vibe ont disparu. Relance toi-même les tests, en n'affichant
+   que le résumé et les échecs.
 4. Défauts : brief de `correction` (fichier et ligne, observé, attendu).
 
 CLI : les refus du résumé font foi, pas ceux de la réponse. Une réponse qui
