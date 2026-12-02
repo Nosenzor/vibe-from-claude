@@ -25,9 +25,10 @@ l'utilisateur, sans contourner la politique.
   lance en `accept-edits`.
 - Le script envoie « Lis le brief et suis-le », dans les deux modes avec les
   seuls outils de lecture, d'écriture, de modification et le terminal, et les
-  plafonds de 30 tours, 1 800 secondes et 1 dollar.
+  plafonds de 100 tours, 1 800 secondes et 1 dollar.
 - Un lancement dure jusqu'à 30 minutes : toujours en arrière-plan, sans attente à
-  part. `--time-limit <secondes>` / `-TimeLimit` change cette limite.
+  part. `--time-limit <secondes>` / `-TimeLimit` change cette limite, `--max-turns` /
+  `-MaxTurns` le plafond de tours.
 - Sans interface, Vibe n'attend jamais de réponse : un arrêt au temps veut dire qu'il
   n'avait pas fini. À l'usage, une étape prend de 18 à 68 secondes.
 - Codes : `0` réponse complète, `1` autre résultat, `2` rien n'a été lancé (la

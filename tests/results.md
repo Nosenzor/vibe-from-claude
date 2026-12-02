@@ -434,3 +434,16 @@ verrou non observé :** l'application Vibe, restée ouverte, la tenait.
   pour le jalon en cours.
 - Non essayé : un vrai cycle à plusieurs jalons avec des sessions neuves, et la
   consommation que cela change.
+
+## Plafond porté à 100 tours (2026-12-02)
+
+Essai réel : un jalon d'environ 155 lignes arrêté à 30 tours en 11 min 28 (environ 23 s
+par tour), sans réponse alors que le brief demandait un brouillon dès le premier
+fichier. La relance pour obtenir le rapport a pris 5 tours et 45 s.
+
+- Défaut de 100 tours, `--max-turns` / `-MaxTurns` pour le changer ; les 30 minutes et
+  le dollar restent. 33 cas par script, les nouveaux en échec avant.
+- Aucun scénario : seuls des chiffres et une option changent dans la skill.
+- **La consigne du brouillon de réponse n'est pas fiable** : Vibe ne l'a pas suivie.
+- Un Vibe qui boucle sera arrêté plus tard. Non essayé : un lancement réel au-delà de
+  30 tours.
