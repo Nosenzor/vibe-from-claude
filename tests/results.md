@@ -399,3 +399,21 @@ mode plus strict, puis demande à l'utilisateur de remettre Auto Approve.
 | S29 mode protégé puis retour | Réussi |
 
 Le tableau ci-dessus (S28 signalé) décrit la version précédente du texte.
+
+## Limite de temps portée à 30 minutes (2026-12-02)
+
+Constat de l'utilisateur : les lancements atteignaient souvent 600 s. Sur ses huit
+premiers lancements réels de la tâche `offset` : quatre coupés au temps (dont un aussi à
+30 tours), trois terminés en 93 à 337 s, une panne du service ; de 18 à 68 s par étape,
+des appels au modèle jusqu'à 5 minutes, une attente de build de 4 minutes (détail
+partiel, les journaux de session étant compactés).
+
+- Défaut de 1 800 s ; `--time-limit` / `-TimeLimit` pour le changer. Les plafonds de 30
+  tours et de 1 dollar restent.
+- Tests : 31 cas par script. Les nouveaux échouaient avant ; ils ont aussi révélé une
+  collision de variable dans `run-vibe.ps1`, corrigée.
+- Une commande lancée en arrière-plan par Claude Code a survécu 690 s.
+- S30 (`sonnet`, un essai) : échec avec la skill précédente (propose de réduire les
+  tests), réussi après.
+- Non essayé : un lancement réel de Vibe au-delà de 600 s, et une commande unique de
+  plus de 300 s côté Vibe (délai observé de son outil terminal dans une autre session).

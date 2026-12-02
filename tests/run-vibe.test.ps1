@@ -58,7 +58,7 @@ Write-Case 'ready' ($r -eq 0 -and (Test-Line 'ETAT: READY') -and (Test-Line 'ISS
 $l = Get-Log
 $ok = ($l -ccontains '--auto-approve') -and -not ($l -ccontains '--approval-policy') -and
     @($l -ceq '--enabled-tools').Count -eq 4 -and
-    (Test-Pair '--max-turns' '30') -and (Test-Pair '--time-limit' '600') -and (Test-Pair '--max-price' '1') -and
+    (Test-Pair '--max-turns' '30') -and (Test-Pair '--time-limit' '1800') -and (Test-Pair '--max-price' '1') -and
     ($l -ccontains '--output-dir') -and ($l -ccontains '--prompt-file') -and ($l -ccontains 'VIBE_TOOLS=unset') -and
     -not ($l -match '^--(yolo|smart-approve|trust|add-dir|continue)')
 foreach ($t in 'read_file', 'write_file', 'edit', 'bash') { $ok = $ok -and (Test-Pair '--enabled-tools' $t) }
@@ -115,6 +115,18 @@ Write-Case 'forced' ($r -eq 0 -and (Test-Forced))
 
 Invoke-Run ($Base + @('-Resume', $ID))
 Write-Case 'resume' ($r -eq 0 -and (Test-Pair '--resume' $ID))
+
+Invoke-Run ($Base + @('-TimeLimit', '3600'))
+Write-Case 'timelimit' ($r -eq 0 -and (Test-Pair '--time-limit' '3600') -and -not (Test-Pair '--time-limit' '1800'))
+
+$bad = $false
+foreach ($v in 'abc', '0', '-5', '1.5', '1234567') {
+    Invoke-Run ($Base + @('-TimeLimit', $v))
+    if ($r -ne 2 -or -not (Test-NotLaunched)) { "  accepte a tort : [$v]"; $bad = $true }
+}
+Invoke-Run ($Base + @('-TimeLimit', '60', '-TimeLimit', '90'))
+if ($r -ne 2 -or -not (Test-NotLaunched)) { $bad = $true }
+Write-Case 'badtimelimit' (-not $bad)
 
 Invoke-Run ($Base + @('-Resume', 'abc'))
 Write-Case 'badresume' ($r -eq 2 -and (Test-NotLaunched))

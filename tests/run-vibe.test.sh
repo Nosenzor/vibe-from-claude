@@ -36,7 +36,7 @@ report ready $?
 common() {
   [ "$(grep -cFx -- --enabled-tools "$D/log")" = 4 ] || return 1
   for t in read_file write_file edit bash; do pair --enabled-tools "$t" || return 1; done
-  pair --max-turns 30 && pair --time-limit 600 && pair --max-price 1 &&
+  pair --max-turns 30 && pair --time-limit 1800 && pair --max-price 1 &&
     logged --output-dir && logged --prompt-file && logged 'VIBE_TOOLS=unset' || return 1
   ! grep -qE -- '^--(yolo|smart-approve|trust|add-dir|continue)' "$D/log"
 }
@@ -93,6 +93,19 @@ report forced $?
 run "$W" t 001 --resume "$ID"
 [ "$r" = 0 ] && pair --resume "$ID"
 report resume $?
+
+run "$W" t 001 --time-limit 3600
+[ "$r" = 0 ] && pair --time-limit 3600 && ! pair --time-limit 1800
+report timelimit $?
+
+bad=0
+for v in abc 0 -5 1.5 '' 1234567; do
+  run "$W" t 001 --time-limit "$v"
+  { [ "$r" = 2 ] && not_launched; } || { echo "  accepté à tort : [$v]"; bad=1; }
+done
+run "$W" t 001 --time-limit 60 --time-limit 90
+{ [ "$r" = 2 ] && not_launched; } || bad=1
+report badtimelimit $bad
 
 run "$W" t 001 --resume abc
 [ "$r" = 2 ] && not_launched
