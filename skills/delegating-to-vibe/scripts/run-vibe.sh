@@ -6,12 +6,12 @@ here="$(cd "$(dirname "$0")" && pwd)"
 tested=3.2.0
 
 stop() { echo "run-vibe: $*" >&2; exit 2; }
-usage() { stop "usage: run-vibe.sh <worktree> <tache> <NNN> [--restricted [--allow <commande>]] [--resume <session_id>]"; }
+usage() { stop "usage: run-vibe.sh <worktree> <tache> <NNN> [--restricted [--allow <commande>]] [--resume <session_id>] [--time-limit <secondes>]"; }
 
 [ $# -ge 3 ] || usage
 wt=$1 task=$2 num=$3
 shift 3
-allow= session= has_allow= has_resume= restricted=
+allow= session= has_allow= has_resume= restricted= limit=1800 has_limit=
 while [ $# -gt 0 ]; do
   if [ "$1" = --restricted ]; then
     [ -z "$restricted" ] || usage
@@ -23,6 +23,7 @@ while [ $# -gt 0 ]; do
   case $1 in
     --allow) [ -z "$has_allow" ] || usage; has_allow=1 allow=$2 ;;
     --resume) [ -z "$has_resume" ] || usage; has_resume=1 session=$2 ;;
+    --time-limit) [ -z "$has_limit" ] || usage; has_limit=1 limit=$2 ;;
     *) usage ;;
   esac
   shift 2
@@ -30,6 +31,7 @@ done
 [ -z "$has_allow" ] || [ -n "$restricted" ] ||
   stop "--allow ne vaut qu'avec --restricted : sans lui, tout est déjà approuvé"
 
+[[ $limit =~ ^[1-9][0-9]{0,5}$ ]] || stop "durée attendue en secondes : $limit"
 [[ $task =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || stop "nom de tâche invalide : $task"
 [[ $num =~ ^[0-9]{3}$ ]] || stop "numéro attendu sur trois chiffres : $num"
 uuid='^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
@@ -126,7 +128,7 @@ fi
 
 args=(--workdir "$wt" --prompt-file "$run/prompt.txt" "${approval[@]}"
   --enabled-tools read_file --enabled-tools write_file --enabled-tools edit --enabled-tools bash
-  --max-turns 30 --time-limit 600 --max-price 1 --output text --output-dir "$run")
+  --max-turns 30 --time-limit "$limit" --max-price 1 --output text --output-dir "$run")
 [ -z "$has_resume" ] || args+=(--resume "$session")
 "$bin" "${args[@]}" >"$run/stdout.txt" 2>"$run/stderr.txt" </dev/null
 rc=$?
