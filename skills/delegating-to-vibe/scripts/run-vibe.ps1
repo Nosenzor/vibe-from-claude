@@ -1,9 +1,10 @@
 ﻿# Lance la CLI Vibe sans interface sur un brief et n'affiche qu'un résumé.
 # Codes : 0 réponse complète, 1 autre résultat après lancement, 2 lancement refusé.
+# Par défaut Vibe approuve tout ; -Restricted refuse ce qui demanderait une approbation.
 # Les arguments sont lus à la main : aucune invite, et le code 2 pour tout mauvais usage.
 $ErrorActionPreference = 'Continue'
 $tested = '3.2.0'
-$usage = 'usage: run-vibe.ps1 -Worktree <chemin> -Task <tache> -Number <NNN> [-Allow <commande>] [-Resume <session_id>]'
+$usage = 'usage: run-vibe.ps1 -Worktree <chemin> -Task <tache> -Number <NNN> [-Restricted [-Allow <commande>]] [-Resume <session_id>]'
 
 function Stop-Run([string]$Reason) {
     [Console]::Error.WriteLine("run-vibe: $Reason")
@@ -12,13 +13,24 @@ function Stop-Run([string]$Reason) {
 
 $names = '-worktree', '-task', '-number', '-allow', '-resume'
 $p = @{}
+$restricted = $false
 for ($i = 0; $i -lt $args.Count; $i += 2) {
     $key = ([string]$args[$i]).ToLowerInvariant()
+    if ($key -eq '-restricted') {
+        if ($restricted) { Stop-Run $usage }
+        $restricted = $true
+        # Option sans valeur : l'argument suivant est une option.
+        $i--
+        continue
+    }
     if ($names -notcontains $key -or $p.ContainsKey($key) -or $i + 1 -ge $args.Count) { Stop-Run $usage }
     $p[$key] = [string]$args[$i + 1]
 }
 foreach ($key in '-worktree', '-task', '-number') {
     if (-not $p[$key]) { Stop-Run $usage }
+}
+if ($p.ContainsKey('-allow') -and -not $restricted) {
+    Stop-Run "-Allow ne vaut qu'avec -Restricted : sans lui, tout est déjà approuvé"
 }
 $task = $p['-task']
 $number = $p['-number']
@@ -110,7 +122,9 @@ New-Item -ItemType Directory -Path $run -ErrorAction Stop | Out-Null
 $prompt = Join-Path $run 'prompt.txt'
 [IO.File]::WriteAllText($prompt, "Lis .vibe-exchange/$task/$number-brief.md et suis-le.")
 
-$cli = @('--workdir', $worktree, '--prompt-file', $prompt, '--approval-policy', 'accept-edits',
+if ($restricted) { $mode = 'restreint'; $approval = '--approval-policy', 'accept-edits' }
+else { $mode = 'auto-approve'; $approval = @('--auto-approve') }
+$cli = @('--workdir', $worktree, '--prompt-file', $prompt) + $approval + @(
     '--enabled-tools', 'read_file', '--enabled-tools', 'write_file',
     '--enabled-tools', 'edit', '--enabled-tools', 'bash',
     '--max-turns', '30', '--time-limit', '600', '--max-price', '1',
@@ -129,9 +143,13 @@ try { $encoding = [Console]::OutputEncoding; [Console]::OutputEncoding = [Text.E
 $stdout = New-Object System.Collections.Generic.List[string]
 $stderr = New-Object System.Collections.Generic.List[string]
 try {
-    # Ces deux-là priment sur config.toml : les approbations ne sont jamais contournées.
-    $env:VIBE_ENABLE_AUTO_APPROVE = 'false'
-    $env:VIBE_BYPASS_TOOL_PERMISSIONS = 'false'
+    # Ces variables priment sur config.toml : le mode ne dépend que de l'appel.
+    if ($restricted) {
+        $env:VIBE_ENABLE_AUTO_APPROVE = 'false'
+        $env:VIBE_BYPASS_TOOL_PERMISSIONS = 'false'
+    } else {
+        $env:VIBE_ENABLE_AUTO_APPROVE = 'true'
+    }
     if ($null -ne $allow) {
         $one = '{"allowlist_extra":["' + $allow + '"]}'
         $env:VIBE_TOOLS = '{"bash":' + $one + ',"powershell":' + $one + ',"git_bash":' + $one + '}'
@@ -181,6 +199,7 @@ $denials = @($stderr | ForEach-Object { if ($_ -match 'Tool call denied:.*') { $
 # Sans export, l'absence de refus signalé ne prouve rien.
 if ($export) { $count = $denials.Count } else { $count = 'inconnu' }
 
+"MODE: $mode"
 "ETAT: $state"
 "ISSUE: $outcome (code $code)"
 "SESSION: $session"

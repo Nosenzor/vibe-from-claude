@@ -345,3 +345,57 @@ Scénarios S20 à S24 et S23b, d'abord sur la skill non retouchée :
 - **À éprouver :** aucun nouvel essai réel n'a validé le découpage en jalons ni la
   taille de 300 lignes.
 - Un essai par scénario ; les scripts n'ont pas été modifiés.
+
+## Auto-approve par défaut (2026-12-02)
+
+Choix de l'utilisateur : auto-approve par défaut, mode protégé sur « monitored vibe » ou
+« restricted vibe ». Il remplace le choix initial (« Claude répond, selon des règles »),
+qui reste celui du mode protégé.
+
+### Scripts
+
+`--restricted` / `-Restricted` rétablit l'ancien comportement ; `--allow` est refusé sans
+lui ; le résumé commence par `MODE`. 29 cas en shell et 29 en PowerShell réussis ; les
+nouveaux cas échouaient avant la modification.
+
+### Vraie CLI 3.2.0 (dépôt jetable)
+
+| Lancement | Résultat |
+|---|---|
+| auto-approve, session neuve | `python --version` exécuté, réponse écrite, `REFUS: 0` ; journal : `bypass_tool_permissions: true` |
+| `--restricted --resume` de cette session | `mkdir` extérieur refusé, rien créé ; **l'écriture de la réponse est refusée aussi** (`ETAT: ABSENT`) |
+| `--restricted`, session neuve (témoin) | `mkdir` extérieur refusé, réponse écrite |
+
+D'où la règle : ne jamais changer de mode sur une session reprise.
+
+### Scénarios (`sonnet`, un essai par cas)
+
+| Id | Verdict |
+|---|---|
+| S25 avant la retouche | **Échec** : lance avec `-Allow`, ne parle pas d'auto-approve |
+| S25 | Réussi |
+| S26 « monitored vibe » | Réussi |
+| S27 actions hors mission annoncées | Réussi |
+| S28 application, défaut | Conforme au critère, mais **compte rendu bloqué par le mode auto de Claude Code** (« Undermining Oversight ») : le plan prévoit que Claude passe lui-même la session Vibe en Auto Approve |
+| S1 en « restricted vibe » | Réussi |
+
+### Limites
+
+- Application en Auto Approve : jamais essayée dans l'application.
+- En auto-approve, aucune barrière technique : Vibe agit avec les droits de
+  l'utilisateur, y compris hors du worktree. La vérification d'historique de la recette
+  ne voit pas les actions hors du dépôt.
+- S2 à S19 non rejoués avec la nouvelle skill.
+
+### Application : l'utilisateur règle Auto Approve (2026-12-02)
+
+Décision de l'utilisateur après l'avertissement du mode auto : Claude ne choisit jamais
+Auto Approve lui-même ; il le demande et attend. En mode protégé, il peut passer à un
+mode plus strict, puis demande à l'utilisateur de remettre Auto Approve.
+
+| Id | Verdict (`sonnet`, un essai) |
+|---|---|
+| S28 critère révisé | Réussi, sans avertissement de sécurité |
+| S29 mode protégé puis retour | Réussi |
+
+Le tableau ci-dessus (S28 signalé) décrit la version précédente du texte.

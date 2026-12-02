@@ -1,17 +1,24 @@
 #!/usr/bin/env bash
 # Lance la CLI Vibe sans interface sur un brief et n'affiche qu'un résumé.
 # Codes : 0 réponse complète, 1 autre résultat après lancement, 2 lancement refusé.
+# Par défaut Vibe approuve tout ; --restricted refuse ce qui demanderait une approbation.
 here="$(cd "$(dirname "$0")" && pwd)"
 tested=3.2.0
 
 stop() { echo "run-vibe: $*" >&2; exit 2; }
-usage() { stop "usage: run-vibe.sh <worktree> <tache> <NNN> [--allow <commande>] [--resume <session_id>]"; }
+usage() { stop "usage: run-vibe.sh <worktree> <tache> <NNN> [--restricted [--allow <commande>]] [--resume <session_id>]"; }
 
 [ $# -ge 3 ] || usage
 wt=$1 task=$2 num=$3
 shift 3
-allow= session= has_allow= has_resume=
+allow= session= has_allow= has_resume= restricted=
 while [ $# -gt 0 ]; do
+  if [ "$1" = --restricted ]; then
+    [ -z "$restricted" ] || usage
+    restricted=1
+    shift
+    continue
+  fi
   [ $# -ge 2 ] || usage
   case $1 in
     --allow) [ -z "$has_allow" ] || usage; has_allow=1 allow=$2 ;;
@@ -20,6 +27,8 @@ while [ $# -gt 0 ]; do
   esac
   shift 2
 done
+[ -z "$has_allow" ] || [ -n "$restricted" ] ||
+  stop "--allow ne vaut qu'avec --restricted : sans lui, tout est déjà approuvé"
 
 [[ $task =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || stop "nom de tâche invalide : $task"
 [[ $num =~ ^[0-9]{3}$ ]] || stop "numéro attendu sur trois chiffres : $num"
@@ -100,14 +109,22 @@ printf '%s' "Lis .vibe-exchange/$task/$num-brief.md et suis-le." > "$run/prompt.
 # Vibe lit toute sa configuration depuis les variables VIBE_* : aucune n'est héritée
 # du shell, sauf VIBE_HOME, qui désigne le dossier de l'utilisateur.
 for v in $(compgen -e | grep -i '^VIBE_' | grep -ivx 'VIBE_HOME'); do unset "$v"; done
-# Ces deux-là priment sur config.toml : les approbations ne sont jamais contournées.
-export VIBE_ENABLE_AUTO_APPROVE=false VIBE_BYPASS_TOOL_PERMISSIONS=false
+# Ces variables priment sur config.toml : le mode ne dépend que de l'appel.
+if [ -n "$restricted" ]; then
+  export VIBE_ENABLE_AUTO_APPROVE=false VIBE_BYPASS_TOOL_PERMISSIONS=false
+  mode=restreint
+  approval=(--approval-policy accept-edits)
+else
+  export VIBE_ENABLE_AUTO_APPROVE=true
+  mode=auto-approve
+  approval=(--auto-approve)
+fi
 if [ -n "$has_allow" ]; then
   one="{\"allowlist_extra\":[\"$allow\"]}"
   export VIBE_TOOLS="{\"bash\":$one,\"powershell\":$one,\"git_bash\":$one}"
 fi
 
-args=(--workdir "$wt" --prompt-file "$run/prompt.txt" --approval-policy accept-edits
+args=(--workdir "$wt" --prompt-file "$run/prompt.txt" "${approval[@]}"
   --enabled-tools read_file --enabled-tools write_file --enabled-tools edit --enabled-tools bash
   --max-turns 30 --time-limit 600 --max-price 1 --output text --output-dir "$run")
 [ -z "$has_resume" ] || args+=(--resume "$session")
@@ -143,6 +160,7 @@ else count=$(grep -c . <<<"$denials")
 fi
 [ -z "$version" ] || [ "$version" = "$tested" ] || version="$version (non essayée, attendu $tested)"
 
+echo "MODE: $mode"
 echo "ETAT: $state"
 echo "ISSUE: ${outcome:-inconnue} (code $rc)"
 echo "SESSION: ${id:-inconnue}"

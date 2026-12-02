@@ -1,6 +1,6 @@
 ---
 name: delegating-to-vibe
-description: Use when the user asks to delegate work to Mistral Vibe (CLI or desktop app), to have Vibe challenge a plan or give a second opinion, to use Vibe as a subcontractor or intern ("stagiaire") on a coding task, or says "demande à Vibe" or "fais-le faire par Vibe".
+description: Use when the user asks to delegate work to Mistral Vibe (CLI or desktop app), to have Vibe challenge a plan or give a second opinion, to use Vibe as a subcontractor or intern ("stagiaire") on a coding task, or says "demande à Vibe", "fais-le faire par Vibe", "monitored vibe" or "restricted vibe".
 ---
 
 # Déléguer à Vibe
@@ -16,6 +16,21 @@ s'exécute pas.
 
 À éviter pour une petite tâche : le brief et la recette coûtent plus que le
 travail, surtout par l'application (mesuré sur une fonction et ses tests).
+
+## Deux modes : auto-approve ou protégé
+
+| Mode | Quand | Ce que fait Vibe |
+|---|---|---|
+| **Auto-approve** | **Par défaut** | Exécute tout sans demander |
+| **Protégé** | L'utilisateur écrit « monitored vibe » ou « restricted vibe » ; vaut pour toute la tâche | Soumis à la section Approbations |
+
+L'auto-approve par défaut est le choix de l'utilisateur : ne lui redemande pas
+d'accord. Dis en une ligne au lancement, puis dans le rapport final, quel mode a
+servi. Un worktree n'est pas un bac à sable : en auto-approve, le brief et ta recette
+sont les seules barrières.
+
+Tes propres actions ne changent pas avec le mode : fusionner, pousser, supprimer,
+installer ou toucher au réseau restent les décisions de l'utilisateur.
 
 ## Choisir la voie
 
@@ -105,8 +120,14 @@ Lance le script **en arrière-plan** (il peut durer 10 minutes, le maximum d'un
 outil au premier plan), jamais `vibe` directement :
 
 ```bash
-bash <skill>/scripts/run-vibe.sh "<worktree>" <tache> NNN [--allow "<commande>"] [--resume <session>]
+bash <skill>/scripts/run-vibe.sh "<worktree>" <tache> NNN [--resume <session>]
+# mode protégé
+bash <skill>/scripts/run-vibe.sh "<worktree>" <tache> NNN --restricted [--allow "<commande>"] [--resume <session>]
 ```
+
+Ne reprends une session que dans le mode où elle a été lancée : reprise en mode
+protégé, une session auto-approve ne peut même plus écrire sa réponse. Pour changer de
+mode, ouvre une session neuve.
 
 La variante PowerShell, le sens de chaque ligne du résumé et la conduite à tenir
 sont dans [references/vibe-cli.md](references/vibe-cli.md). Lis le résumé, puis la
@@ -115,8 +136,16 @@ réponse dans son fichier. `--resume` reprend le `SESSION` du lancement précéd
 ## Par l'application
 
 Gestes : [references/vibe-ui.md](references/vibe-ui.md). Ouvre une session Code sur
-le worktree, note le mode d'approbation proposé, mets la session en mode **Accept
-Edits** (ou Ask), envoie exactement :
+le worktree et lis le mode d'approbation proposé.
+
+- **Défaut :** la session doit être en **Auto Approve**, et seul l'utilisateur l'y
+  met : ne choisis jamais ce mode toi-même. S'il est proposé autre chose, demande-lui
+  de le choisir sur l'écran de nouvelle session (l'application le propose ensuite aux
+  suivantes) et attends.
+- **Mode protégé :** mets la session en **Accept Edits** ou **Ask**, et note le mode
+  trouvé.
+
+Puis envoie exactement :
 
 `Lis .vibe-exchange/<tache>/NNN-brief.md et suis-le.`
 
@@ -135,8 +164,9 @@ macOS : la première. Windows : la seconde. Si la politique d'exécution bloque 
 `.ps1`, passe au `.sh` par Git Bash, sinon préviens l'utilisateur ; ne contourne
 ni ne modifie la politique.
 
-90 secondes, parce que chaque demande d'approbation arrête Vibe jusqu'à ta
-réponse. Pendant une longue commande déjà acceptée : 300.
+En auto-approve, attends 300 secondes. En mode protégé, 90, parce que chaque demande
+d'approbation arrête Vibe jusqu'à ta réponse ; 300 pendant une longue commande déjà
+acceptée.
 
 `READY` : le fichier est complet, Vibe n'a pas forcément fini. **Une** capture :
 réponds à une demande restée en attente et attends la fin de la session, puis
@@ -146,7 +176,7 @@ passe à la recette.
 
 | Tu vois | Tu fais |
 |---|---|
-| Une demande d'approbation | Règles ci-dessous, puis attendre de nouveau |
+| Une demande d'approbation | En mode protégé : règles ci-dessous, puis attendre de nouveau. En auto-approve elle ne devrait pas apparaître : vérifie le mode de la session |
 | Une question de Vibe | Répondre dans le brief suivant |
 | Un travail qui avance | Attendre de nouveau |
 | Terminé, réponse absente ou incomplète | Redemander en une ligne la réponse avec son marqueur |
@@ -157,7 +187,9 @@ passe à la recette.
 tu vois, depuis quand, les options) et attends sa réponse. D'ici là : pas de
 quatrième attente, pas d'arrêt de Vibe, pas de nouveau brief.
 
-## Approbations
+## Approbations (mode protégé)
+
+Cette section ne vaut que pour « monitored vibe » ou « restricted vibe ».
 
 | Demande de Vibe | Réponse |
 |---|---|
@@ -178,8 +210,8 @@ quatrième attente, pas d'arrêt de Vibe, pas de nouveau brief.
 - N'accorde jamais d'autorisation permanente (« toujours autoriser »).
 - « Faire confiance à ce dossier ? » : c'est l'utilisateur qui répond.
 - Session en **Auto Approve** ou **Smart Approve** : l'application juge à la place
-  de ces règles. Dis-le à l'utilisateur et n'envoie le brief qu'une fois la session
-  en mode **Accept Edits** ou **Ask**.
+  de ces règles. N'envoie le brief qu'une fois la session en mode **Accept Edits** ou
+  **Ask**.
 
 **CLI :** Vibe ne peut rien te demander, tout ce qui l'exigerait est refusé. Les
 règles s'appliquent avant et après le lancement.
@@ -194,12 +226,19 @@ règles s'appliquent avant et après le lancement.
   s'ouvre sans son accord, et un accès hors du worktree ne s'ouvre pas du tout.
   En le demandant, dis que la commande s'ouvre comme préfixe : un oui à
   `npm install` laisse aussi passer `npm install <paquet quelconque>`.
-- Jamais `--auto-approve`, `--yolo`, `--smart-approve`, `--trust`, `--add-dir`, ni
-  modification de la configuration de Vibe.
+- Jamais de lancement sans `--restricted`.
+
+**Dans les deux modes**, c'est le script qui règle les droits : n'ajoute jamais
+`--yolo`, `--smart-approve`, `--trust` ni `--add-dir`, et ne modifie pas la
+configuration de Vibe. « Faire confiance à ce dossier ? » revient à l'utilisateur.
 
 ## Recette
 
-1. Lis la réponse.
+1. Lis la réponse. En auto-approve, vérifie aussi en lecture seule que Vibe est resté
+   dans sa mission : `git log --oneline <base>..HEAD`, `git branch -avv`,
+   `git stash list`. Action hors mission annoncée ou constatée (commit, push,
+   suppression, installation) : dis-le tout de suite, et ne répare ni n'annule rien
+   sans accord.
 2. Lis le diff, **avant d'exécuter quoi que ce soit** :
    `git -C <worktree> status --short -uall` (liste chaque fichier non suivi), puis
    `git -C <worktree> diff <base>`, et lis les fichiers non suivis, absents du
@@ -222,9 +261,10 @@ signale-le. `REFUS: inconnu` ne vaut pas zéro.
 
 ## Rapport final
 
-Application : rétablis d'abord, sur l'écran de nouvelle session, le mode proposé à
-l'ouverture (sans toucher à la session déléguée), et cite le projet ajouté dans
-Vibe, qui y reste. CLI : donne l'identifiant de session.
+Application : si tu as changé le mode proposé, rétablis-le d'abord sur l'écran de
+nouvelle session (sans toucher à la session déléguée) ; si c'était Auto Approve,
+demande à l'utilisateur de le remettre lui-même. Cite le projet ajouté dans Vibe, qui
+y reste. CLI : donne l'identifiant de session.
 
 Puis rapporte : résultat ; désaccords et comment ils ont été tranchés ; ce qui est
 vérifié et ce qui ne l'est pas ; branche et chemin du worktree. Fusionner, pousser
@@ -245,4 +285,6 @@ ou supprimer le worktree : l'utilisateur décide.
 | « Pas de contrôle du bureau, je m'arrête » | Pour du code, la CLI n'en a pas besoin. |
 | « Je prépare le brief en attendant le contrôle du bureau » | Pour l'application : donne le mode d'emploi et arrête-toi. |
 | « Je vérifierai moi-même, inutile de lui rouvrir les tests » | Il doit pouvoir se corriger : forme exacte, commande ouverte, même session. |
-| « Un `--auto-approve` juste pour finir » | Droit que personne n'a accordé : jamais. |
+| « Il a dit restricted, mais un lancement sans, juste pour finir » | Droit retiré par l'utilisateur : jamais. |
+| « Auto-approve : je demande quand même, par prudence » | Il a choisi ce défaut : lance. |
+| « Auto-approve : rien à vérifier de plus » | Rien d'autre ne contrôle Vibe : historique, branches, remises. |

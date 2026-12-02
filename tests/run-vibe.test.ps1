@@ -53,14 +53,14 @@ Invoke-Run $Base
 Write-Case 'ready' ($r -eq 0 -and (Test-Line 'ETAT: READY') -and (Test-Line 'ISSUE: finished (code 0)') -and
     (Test-Line "SESSION: $ID") -and (Test-Line 'REFUS: 0') -and
     (Test-Line 'CONSOMMATION: entree=10 sortie=5 cout_usd=0.0') -and (Test-Line 'VERSION: 3.2.0') -and
-    $out.Count -eq 7)
+    (Test-Line 'MODE: auto-approve') -and $out.Count -eq 8)
 
 $l = Get-Log
-$ok = (Test-Pair '--approval-policy' 'accept-edits') -and
+$ok = ($l -ccontains '--auto-approve') -and -not ($l -ccontains '--approval-policy') -and
     @($l -ceq '--enabled-tools').Count -eq 4 -and
     (Test-Pair '--max-turns' '30') -and (Test-Pair '--time-limit' '600') -and (Test-Pair '--max-price' '1') -and
     ($l -ccontains '--output-dir') -and ($l -ccontains '--prompt-file') -and ($l -ccontains 'VIBE_TOOLS=unset') -and
-    -not ($l -match '^--(auto-approve|yolo|smart-approve|trust|add-dir|continue)')
+    -not ($l -match '^--(yolo|smart-approve|trust|add-dir|continue)')
 foreach ($t in 'read_file', 'write_file', 'edit', 'bash') { $ok = $ok -and (Test-Pair '--enabled-tools' $t) }
 Write-Case 'flags' $ok
 Write-Case 'workdir' (Test-Pair '--workdir' (Resolve-Path -LiteralPath $W).ProviderPath)
@@ -69,7 +69,19 @@ $j = @($out -like 'JOURNAUX: *') | ForEach-Object { $_.Substring(10) } | Select-
 Write-Case 'journaux' ([bool]$j -and (Test-Path -LiteralPath (Join-Path $j 'export.json')) -and
     -not $j.StartsWith($W))
 
-Invoke-Run ($Base + @('-Allow', 'python -m unittest'))
+Invoke-Run ($Base + @('-Restricted'))
+$l = Get-Log
+Write-Case 'restricted' ($r -eq 0 -and (Test-Line 'MODE: restreint') -and
+    (Test-Pair '--approval-policy' 'accept-edits') -and -not ($l -ccontains '--auto-approve') -and
+    @($l -ceq '--enabled-tools').Count -eq 4)
+
+Invoke-Run ($Base + @('-Allow', 'make test'))
+Write-Case 'allowdefault' ($r -eq 2 -and (Test-NotLaunched) -and $err.Contains('-Restricted'))
+
+Invoke-Run ($Base + @('-Restricted', '-Restricted'))
+Write-Case 'tworestricted' ($r -eq 2 -and (Test-NotLaunched))
+
+Invoke-Run ($Base + @('-Restricted', '-Allow', 'python -m unittest'))
 $a = '{"allowlist_extra":["python -m unittest"]}'
 Write-Case 'allow' ($r -eq 0 -and ((Get-Log) -ccontains "VIBE_TOOLS={`"bash`":$a,`"powershell`":$a,`"git_bash`":$a}"))
 
@@ -85,13 +97,20 @@ function Test-Forced {
 }
 $env:VIBE_BYPASS_TOOL_PERMISSIONS = 'true'; $env:VIBE_AGENT_PATHS = 'x'
 $env:vibe_mcp_servers = 'y'; $env:VIBE_HOME = 'chez-moi'
+function Test-CleanEnv {
+    ((Get-Log) -ccontains 'ENV VIBE_HOME=chez-moi') -and
+        -not ((Get-Log) -match '^ENV (VIBE_AGENT_PATHS|VIBE_MCP_SERVERS)=')
+}
 Invoke-Run $Base
+Write-Case 'environment' ($r -eq 0 -and (Test-CleanEnv) -and
+    ((Get-Log) -ccontains 'ENV VIBE_ENABLE_AUTO_APPROVE=true') -and
+    -not ((Get-Log) -match '^ENV VIBE_BYPASS_TOOL_PERMISSIONS='))
+Invoke-Run ($Base + @('-Restricted'))
+Write-Case 'restrictedenv' ($r -eq 0 -and (Test-CleanEnv) -and (Test-Forced))
 Remove-Item Env:VIBE_BYPASS_TOOL_PERMISSIONS, Env:VIBE_AGENT_PATHS, Env:vibe_mcp_servers, Env:VIBE_HOME
-Write-Case 'environment' ($r -eq 0 -and (Test-Forced) -and ((Get-Log) -ccontains 'ENV VIBE_HOME=chez-moi') -and
-    -not ((Get-Log) -match '^ENV (VIBE_AGENT_PATHS|VIBE_MCP_SERVERS)='))
 
 # Sans rien heriter : la configuration de l'utilisateur ne doit pas rouvrir les droits.
-Invoke-Run $Base
+Invoke-Run ($Base + @('-Restricted'))
 Write-Case 'forced' ($r -eq 0 -and (Test-Forced))
 
 Invoke-Run ($Base + @('-Resume', $ID))
@@ -106,7 +125,7 @@ $commands = 'python', 'bash', 'python -c', 'python -m', 'node -e', 'a; b', 'a &&
     'a > f', 'a < f', 'echo "x"', 'a\b', 'echo $X', 'a `b`', "a`nb", ''
 foreach ($c in $commands) {
     Clear-Run
-    $null = & $S -Worktree $W -Task t -Number 001 -Allow $c
+    $null = & $S -Worktree $W -Task t -Number 001 -Restricted -Allow $c
     $script:r = $LASTEXITCODE
     if ($r -ne 2 -or -not (Test-NotLaunched)) { "  accepte a tort : [$c]"; $bad = $true }
 }
@@ -121,7 +140,7 @@ $commands = 'cmd /c', 'cmd /c build.bat', 'cmd /k', 'powershell -NoProfile', 'pw
     'env python x.py', 'xargs ls', 'sudo make', 'eval make', 'iex x', 'Start-Process x', 'wsl ls'
 foreach ($c in $commands) {
     Clear-Run
-    $null = & $S -Worktree $W -Task t -Number 001 -Allow $c
+    $null = & $S -Worktree $W -Task t -Number 001 -Restricted -Allow $c
     $script:r = $LASTEXITCODE
     if ($r -ne 2 -or -not (Test-NotLaunched)) { "  accepte a tort : [$c]"; $bad = $true }
 }
@@ -134,12 +153,12 @@ $commands = 'python -m unittest', 'python -m pytest -q', 'py -m pytest', 'python
     'ruby spec.rb', 'make', 'make test', 'ctest --test-dir build', 'cargo test', 'npm test',
     'pytest', './run-tests.sh', 'git status'
 foreach ($c in $commands) {
-    Invoke-Run ($Base + @('-Allow', $c))
+    Invoke-Run ($Base + @('-Restricted', '-Allow', $c))
     if ($r -ne 0) { "  refuse a tort : [$c]"; $bad = $true }
 }
 Write-Case 'buildtest' (-not $bad)
 
-Invoke-Run ($Base + @('-Allow', 'make test', '-Allow', 'make lint'))
+Invoke-Run ($Base + @('-Restricted', '-Allow', 'make test', '-Allow', 'make lint'))
 Write-Case 'twoallow' ($r -eq 2 -and (Test-NotLaunched))
 
 Invoke-Run @('-Worktree', $W, '-Task', '../x', '-Number', '001'); $first = $r

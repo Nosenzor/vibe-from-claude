@@ -55,11 +55,12 @@ brouillon de cette réponse dès ton premier fichier terminé et mets-le à jour
 
 ## Ligne sur les commandes
 
-| Voie | Ligne à écrire |
+| Mode et voie | Ligne à écrire |
 |---|---|
-| Application | Chaque commande demande une approbation : lance seulement celles qu'il faut. |
-| CLI, commande ouverte | Seule commande autorisée : `<commande>`, exactement sous cette forme (sans `cd`, redirection ni enchaînement). |
-| CLI, sans commande | Aucune commande ne t'est ouverte. |
+| Auto-approve (défaut) | Rien ne te sera demandé. Reste dans ce dossier ; ne commite pas, ne supprime rien hors de ta tâche, n'installe rien et n'utilise pas le réseau sans que ce brief le demande. |
+| Protégé, application | Chaque commande demande une approbation : lance seulement celles qu'il faut. |
+| Protégé, CLI, commande ouverte | Seule commande autorisée : `<commande>`, exactement sous cette forme (sans `cd`, redirection ni enchaînement). |
+| Protégé, CLI, sans commande | Aucune commande ne t'est ouverte. |
 
 ## Sections de la réponse
 

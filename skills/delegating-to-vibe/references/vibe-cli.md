@@ -1,23 +1,29 @@
 # Par la CLI Vibe
 
-Essayée le 2026-12-01 sous Windows 11, Vibe CLI 3.2.0. macOS : non vérifié.
+Essayée les 2026-12-01 et 02 sous Windows 11, Vibe CLI 3.2.0. macOS : non vérifié.
 
 ## Lancer
 
 ```bash
-bash <skill>/scripts/run-vibe.sh "<worktree>" <tache> NNN --allow "python -m unittest" --resume <session>
+# auto-approve, le défaut
+bash <skill>/scripts/run-vibe.sh "<worktree>" <tache> NNN --resume <session>
+# mode protégé
+bash <skill>/scripts/run-vibe.sh "<worktree>" <tache> NNN --restricted --allow "python -m unittest"
 ```
 
 ```powershell
-powershell -NoProfile -File <skill>\scripts\run-vibe.ps1 -Worktree "<worktree>" -Task <tache> -Number NNN -Allow "python -m unittest" -Resume <session>
+powershell -NoProfile -File <skill>\scripts\run-vibe.ps1 -Worktree "<worktree>" -Task <tache> -Number NNN -Resume <session>
+powershell -NoProfile -File <skill>\scripts\run-vibe.ps1 -Worktree "<worktree>" -Task <tache> -Number NNN -Restricted -Allow "python -m unittest"
 ```
 
 macOS : la première. Windows : la seconde ; si la politique d'exécution la bloque,
 la première par Git Bash (`bash` seul peut désigner WSL), sinon préviens
 l'utilisateur, sans contourner la politique.
 
-- `--allow` et `--resume` sont facultatifs.
-- Le script envoie « Lis le brief et suis-le », en mode `accept-edits`, avec les
+- Sans `--restricted`, Vibe tourne avec `--auto-approve` : tout est exécuté sans
+  demande. `--allow` n'existe qu'avec `--restricted` (le script le refuse sinon), qui
+  lance en `accept-edits`.
+- Le script envoie « Lis le brief et suis-le », dans les deux modes avec les
   seuls outils de lecture, d'écriture, de modification et le terminal, et les
   plafonds de 30 tours, 600 secondes et 1 dollar.
 - Un lancement dure jusqu'à 10 minutes : en arrière-plan, sans attente à part.
@@ -28,6 +34,7 @@ l'utilisateur, sans contourner la politique.
 
 | Ligne | Sens | Conduite |
 |---|---|---|
+| `MODE` | `auto-approve` ou `restreint` | le citer dans le rapport ; vérifier qu'il est celui voulu |
 | `ETAT: READY` | réponse complète | recette |
 | `ETAT: INCOMPLET` | réponse sans marqueur | brief suivant (nouveau numéro) |
 | `ETAT: ABSENT` | pas de réponse | lire `ISSUE`, puis la fin de stderr |
@@ -48,9 +55,11 @@ Le script refuse de lancer si la réponse du même numéro existe déjà.
 `--resume <session>` rend à Vibe le contexte des lancements précédents. N'utilise
 jamais `--continue`, qui prend la dernière session du terminal ou du dossier, quelle
 qu'elle soit. L'historique repart à chaque lancement : la consommation de Vibe
-grossit avec la session. Le script repose les droits à chaque fois.
+grossit avec la session. Ne change pas de mode sur une session reprise : à l'essai,
+une session auto-approve reprise avec `--restricted` s'est vu refuser jusqu'à
+l'écriture de sa réponse.
 
-## La commande ouverte
+## La commande ouverte (mode protégé)
 
 - Écris-la dans le brief exactement comme tu la passes à `--allow`. Vibe l'essaie
   sinon sous une autre forme (`cd … && …`), qui est refusée.
@@ -70,13 +79,17 @@ grossit avec la session. Le script repose les droits à chaque fois.
 
 ## Ce qui passe sans toi
 
+En auto-approve, tout : lecture, écriture et commandes, y compris hors du worktree,
+avec les droits de l'utilisateur. Ce qui suit vaut pour le mode protégé.
+
 - Lire et écrire dans le worktree, et les commandes de lecture que Vibe autorise de
   lui-même.
 - La liste autorisée de la configuration de l'utilisateur (`~/.vibe/config.toml`) :
   ne la modifie pas.
 - Le reste de cette configuration et de `~/.vibe/.env` s'applique aussi. Le script,
   lui, retire les variables `VIBE_*` héritées du shell (sauf `VIBE_HOME`) et
-  désactive l'approbation automatique, même si la configuration l'active.
+  en mode protégé, désactive l'approbation automatique, même si la configuration
+  l'active.
 - Aucune confiance n'est accordée au dossier : les instructions et réglages du
   projet destinés à Vibe peuvent ne pas être chargés.
 

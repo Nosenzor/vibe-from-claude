@@ -31,18 +31,19 @@ le survol donne son nom, le clic ouvre la liste.
 
 | Mode | Ce que l'application en dit | Pour déléguer |
 |---|---|---|
-| Ask | approbation pour chaque exécution d'outil | Oui, avec plus d'interruptions |
-| Accept Edits | approuve seul les modifications de fichiers | **Le mode à choisir** |
+| Ask | approbation pour chaque exécution d'outil | Mode protégé, avec plus d'interruptions |
+| Accept Edits | approuve seul les modifications de fichiers | **Mode protégé** |
 | Smart Approve | classe chaque appel et ne demande que pour les risqués | Non : c'est l'application qui juge |
-| Auto Approve | approuve tout | Non |
+| Auto Approve | approuve tout | **Le défaut**, choisi par l'utilisateur, jamais par Claude (délégation non essayée dans ce mode) |
 
-- Dans les deux modes retenus, lire un fichier du projet ne demande rien et lancer
+- Dans les deux modes protégés, lire un fichier du projet ne demande rien et lancer
   une commande demande. Seul Ask demande pour écrire dans le projet.
 - En Accept Edits, vérifié : une commande hors du projet, une lecture hors du projet
   et une écriture de fichier hors du projet demandent chacune une approbation. Les
   écritures dans le projet passent sans que tu les voies : la recette les relit.
 - Le mode choisi sur l'écran de nouvelle session devient celui proposé aux
-  sessions suivantes. Noter le mode trouvé et le rétablir à la fin.
+  sessions suivantes. Après un changement (mode protégé), noter le mode trouvé et le
+  rétablir à la fin ; Auto Approve, c'est l'utilisateur qui le remet.
 
 ## Envoyer
 

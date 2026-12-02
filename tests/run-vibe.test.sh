@@ -30,25 +30,37 @@ run "$W" t 001
 [ "$r" = 0 ] && line 'ETAT: READY' && line 'ISSUE: finished (code 0)' &&
   line "SESSION: $ID" && line 'REFUS: 0' &&
   line 'CONSOMMATION: entree=10 sortie=5 cout_usd=0.0' && line 'VERSION: 3.2.0' &&
-  [ "$(wc -l <<<"$out")" -eq 7 ]
+  line 'MODE: auto-approve' && [ "$(wc -l <<<"$out")" -eq 8 ]
 report ready $?
 
-flags() {
-  pair --approval-policy accept-edits || return 1
+common() {
   [ "$(grep -cFx -- --enabled-tools "$D/log")" = 4 ] || return 1
   for t in read_file write_file edit bash; do pair --enabled-tools "$t" || return 1; done
   pair --max-turns 30 && pair --time-limit 600 && pair --max-price 1 &&
     logged --output-dir && logged --prompt-file && logged 'VIBE_TOOLS=unset' || return 1
-  ! grep -qE -- '^--(auto-approve|yolo|smart-approve|trust|add-dir|continue)' "$D/log"
+  ! grep -qE -- '^--(yolo|smart-approve|trust|add-dir|continue)' "$D/log"
 }
-flags; report flags $?
+common && logged --auto-approve && ! logged --approval-policy; report flags $?
 
 j=$(sed -n 's/^JOURNAUX: //p' <<<"$out")
 wm=$(cygpath -m "$W" 2>/dev/null || echo "$W")
 [ -n "$j" ] && [ -f "$j/export.json" ] && [[ $j != "$wm"* && $j != "$W"* ]]
 report journaux $?
 
-run "$W" t 001 --allow 'python -m unittest'
+run "$W" t 001 --restricted
+[ "$r" = 0 ] && line 'MODE: restreint' && common && pair --approval-policy accept-edits &&
+  ! logged --auto-approve
+report restricted $?
+
+run "$W" t 001 --allow 'make test'
+[ "$r" = 2 ] && not_launched && [[ $err == *'--restricted'* ]]
+report allowdefault $?
+
+run "$W" t 001 --restricted --restricted
+[ "$r" = 2 ] && not_launched
+report tworestricted $?
+
+run "$W" t 001 --restricted --allow 'python -m unittest'
 a='{"allowlist_extra":["python -m unittest"]}'
 [ "$r" = 0 ] && logged "VIBE_TOOLS={\"bash\":$a,\"powershell\":$a,\"git_bash\":$a}"
 report allow $?
@@ -62,14 +74,19 @@ report inherited $?
 # Vibe lit toute sa configuration depuis l'environnement.
 forced() { logged 'ENV VIBE_ENABLE_AUTO_APPROVE=false' && logged 'ENV VIBE_BYPASS_TOOL_PERMISSIONS=false'; }
 export VIBE_BYPASS_TOOL_PERMISSIONS=true VIBE_AGENT_PATHS=x vibe_mcp_servers=y VIBE_HOME=chez-moi
+clean_env() { logged 'ENV VIBE_HOME=chez-moi' &&
+  ! grep -qiE '^ENV (VIBE_AGENT_PATHS|VIBE_MCP_SERVERS)=' "$D/log"; }
 run "$W" t 001
-unset VIBE_BYPASS_TOOL_PERMISSIONS VIBE_AGENT_PATHS vibe_mcp_servers VIBE_HOME
-[ "$r" = 0 ] && forced && logged 'ENV VIBE_HOME=chez-moi' &&
-  ! grep -qiE '^ENV (VIBE_AGENT_PATHS|VIBE_MCP_SERVERS)=' "$D/log"
+[ "$r" = 0 ] && clean_env && logged 'ENV VIBE_ENABLE_AUTO_APPROVE=true' &&
+  ! grep -qi '^ENV VIBE_BYPASS_TOOL_PERMISSIONS=' "$D/log"
 report environment $?
+run "$W" t 001 --restricted
+[ "$r" = 0 ] && clean_env && forced
+report restrictedenv $?
+unset VIBE_BYPASS_TOOL_PERMISSIONS VIBE_AGENT_PATHS vibe_mcp_servers VIBE_HOME
 
 # Sans rien hériter : la configuration de l'utilisateur ne doit pas rouvrir les droits.
-run "$W" t 001
+run "$W" t 001 --restricted
 [ "$r" = 0 ] && forced
 report forced $?
 
@@ -84,7 +101,7 @@ report badresume $?
 bad=0
 for c in python bash 'python -c' 'python -m' 'node -e' 'a; b' 'a && b' 'a | b' \
   'a > f' 'a < f' 'echo "x"' 'a\b' 'echo $X' 'a `b`' $'a\nb' ''; do
-  run "$W" t 001 --allow "$c"
+  run "$W" t 001 --restricted --allow "$c"
   { [ "$r" = 2 ] && not_launched; } || { echo "  accepté à tort : [$c]"; bad=1; }
 done
 report badallow $bad
@@ -96,7 +113,7 @@ for c in 'cmd /c' 'cmd /c build.bat' 'cmd /k' 'powershell -NoProfile' 'pwsh -Enc
   'node --eval' 'node -p 1' 'python -X dev' 'python -I' 'python -m -x' 'bash -x' 'sh -s' \
   'C:/Python312/python.exe -u' 'python3.12' 'ruby -w' 'git' 'npm' 'npx' 'uv' 'cargo' 'docker' \
   'env python x.py' 'xargs ls' 'sudo make' 'eval make' 'iex x' 'Start-Process x' 'wsl ls'; do
-  run "$W" t 001 --allow "$c"
+  run "$W" t 001 --restricted --allow "$c"
   { [ "$r" = 2 ] && not_launched; } || { echo "  accepté à tort : [$c]"; bad=1; }
 done
 report openended $bad
@@ -107,12 +124,12 @@ for c in 'python -m unittest' 'python -m pytest -q' 'py -m pytest' 'python tests
   'powershell -NoProfile -File tests/a.ps1' 'pwsh -NonInteractive -File a.ps1 -Fast' \
   'ruby spec.rb' 'make' 'make test' 'ctest --test-dir build' 'cargo test' 'npm test' \
   'pytest' './run-tests.sh' 'git status'; do
-  run "$W" t 001 --allow "$c"
+  run "$W" t 001 --restricted --allow "$c"
   [ "$r" = 0 ] || { echo "  refusé à tort : [$c]"; bad=1; }
 done
 report buildtest $bad
 
-run "$W" t 001 --allow 'make test' --allow 'make lint'
+run "$W" t 001 --restricted --allow 'make test' --allow 'make lint'
 [ "$r" = 2 ] && not_launched
 report twoallow $?
 
