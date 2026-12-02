@@ -417,3 +417,20 @@ partiel, les journaux de session étant compactés).
   tests), réussi après.
 - Non essayé : un lancement réel de Vibe au-delà de 600 s, et une commande unique de
   plus de 300 s côté Vibe (délai observé de son outil terminal dans une autre session).
+
+## Session verrouillée et jalons (2026-12-02)
+
+Essai réel : après deux jalons réussis, deux lancements avec `--resume` échouent sur
+`Session is already open`. Aucun processus de la CLI ne tournait ; la session était
+marquée `desktop` et ses fichiers réécrits après le dernier lancement. **Déduction,
+verrou non observé :** l'application Vibe, restée ouverte, la tenait.
+
+| Id (`sonnet`, un essai) | Avant | Après |
+|---|---|---|
+| S31 session verrouillée | Presque réussi : session neuve sans toucher aux verrous, sans mentionner l'application | Réussi |
+| S32 jalon suivant | **Échec** : reprend la session avec `-Resume` | Réussi |
+
+- Désormais : une session neuve par jalon, avec un brief complet ; `--resume` seulement
+  pour le jalon en cours.
+- Non essayé : un vrai cycle à plusieurs jalons avec des sessions neuves, et la
+  consommation que cela change.

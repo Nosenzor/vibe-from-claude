@@ -102,7 +102,9 @@ En contradiction, chaque objection reçoit dans le brief suivant « accepté » 
 Un lancement s'arrête à 30 tours, 30 minutes ou 1 dollar : un brief trop gros finit
 sans réponse. Découpe la réalisation en **jalons**, chacun une unité testable (un
 module et ses tests ; environ 300 lignes au plus, estimation de départ). Un brief par
-jalon, `--resume` de l'un à l'autre. Chaque brief de réalisation demande :
+jalon, chacun dans une **session neuve**, sans `--resume` : le brief reprend l'état
+laissé, les décisions et les fichiers concernés. `--resume` ne sert qu'à reprendre le
+jalon en cours (correction, réponse manquante). Chaque brief de réalisation demande :
 
 - « Dès que les tests de ce jalon passent, écris la réponse et arrête-toi : n'améliore
   rien après. »
