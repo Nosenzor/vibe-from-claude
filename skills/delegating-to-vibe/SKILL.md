@@ -99,7 +99,7 @@ En contradiction, chaque objection reçoit dans le brief suivant « accepté » 
 
 ## Dimensionner la réalisation
 
-Un lancement s'arrête à 30 tours, 30 minutes ou 1 dollar : un brief trop gros finit
+Un lancement s'arrête à 100 tours, 30 minutes ou 1 dollar : un brief trop gros finit
 sans réponse. Découpe la réalisation en **jalons**, chacun une unité testable (un
 module et ses tests ; environ 300 lignes au plus, estimation de départ). Un brief par
 jalon, chacun dans une **session neuve**, sans `--resume` : le brief reprend l'état
@@ -121,7 +121,8 @@ redécouper se décide avec l'utilisateur.
 Lance le script **en arrière-plan**, jamais `vibe` directement. Il peut durer 30
 minutes, alors qu'un outil au premier plan est coupé à 10 : au premier plan, le
 lancement serait perdu. `--time-limit <secondes>` (`-TimeLimit` en PowerShell) change
-la limite, par exemple pour un build long.
+la limite, par exemple pour un build long ; `--max-turns <n>` (`-MaxTurns`) change
+le plafond de tours.
 
 ```bash
 bash <skill>/scripts/run-vibe.sh "<worktree>" <tache> NNN [--resume <session>]

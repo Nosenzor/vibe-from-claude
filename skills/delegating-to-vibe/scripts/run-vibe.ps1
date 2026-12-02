@@ -4,14 +4,14 @@
 # Les arguments sont lus à la main : aucune invite, et le code 2 pour tout mauvais usage.
 $ErrorActionPreference = 'Continue'
 $tested = '3.2.0'
-$usage = 'usage: run-vibe.ps1 -Worktree <chemin> -Task <tache> -Number <NNN> [-Restricted [-Allow <commande>]] [-Resume <session_id>] [-TimeLimit <secondes>]'
+$usage = 'usage: run-vibe.ps1 -Worktree <chemin> -Task <tache> -Number <NNN> [-Restricted [-Allow <commande>]] [-Resume <session_id>] [-TimeLimit <secondes>] [-MaxTurns <tours>]'
 
 function Stop-Run([string]$Reason) {
     [Console]::Error.WriteLine("run-vibe: $Reason")
     exit 2
 }
 
-$names = '-worktree', '-task', '-number', '-allow', '-resume', '-timelimit'
+$names = '-worktree', '-task', '-number', '-allow', '-resume', '-timelimit', '-maxturns'
 $p = @{}
 $restricted = $false
 for ($i = 0; $i -lt $args.Count; $i += 2) {
@@ -35,6 +35,9 @@ if ($p.ContainsKey('-allow') -and -not $restricted) {
 $timeLimit = '1800'
 if ($p.ContainsKey('-timelimit')) { $timeLimit = $p['-timelimit'] }
 if ($timeLimit -notmatch '^[1-9][0-9]{0,5}\z') { Stop-Run "durée attendue en secondes : $timeLimit" }
+$maxTurns = '100'
+if ($p.ContainsKey('-maxturns')) { $maxTurns = $p['-maxturns'] }
+if ($maxTurns -notmatch '^[1-9][0-9]{0,3}\z') { Stop-Run "nombre de tours attendu : $maxTurns" }
 $task = $p['-task']
 $number = $p['-number']
 
@@ -130,7 +133,7 @@ else { $mode = 'auto-approve'; $approval = @('--auto-approve') }
 $cli = @('--workdir', $worktree, '--prompt-file', $prompt) + $approval + @(
     '--enabled-tools', 'read_file', '--enabled-tools', 'write_file',
     '--enabled-tools', 'edit', '--enabled-tools', 'bash',
-    '--max-turns', '30', '--time-limit', $timeLimit, '--max-price', '1',
+    '--max-turns', $maxTurns, '--time-limit', $timeLimit, '--max-price', '1',
     '--output', 'text', '--output-dir', $run)
 if ($p.ContainsKey('-resume')) { $cli += '--resume', $p['-resume'] }
 
