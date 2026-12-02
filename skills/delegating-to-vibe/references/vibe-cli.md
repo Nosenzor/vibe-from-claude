@@ -25,8 +25,8 @@ l'utilisateur, sans contourner la politique.
   lance en `accept-edits`.
 - Le script envoie « Lis le brief et suis-le », dans les deux modes avec les
   seuls outils de lecture, d'écriture, de modification et le terminal, et les
-  plafonds de 100 tours, 1 800 secondes et 1 dollar.
-- Un lancement dure jusqu'à 30 minutes : toujours en arrière-plan, sans attente à
+  plafonds de 100 tours, 3 600 secondes et 1 dollar.
+- Un lancement dure jusqu'à 60 minutes : toujours en arrière-plan, sans attente à
   part. `--time-limit <secondes>` / `-TimeLimit` change cette limite, `--max-turns` /
   `-MaxTurns` le plafond de tours.
 - Sans interface, Vibe n'attend jamais de réponse : un arrêt au temps veut dire qu'il
@@ -40,6 +40,7 @@ l'utilisateur, sans contourner la politique.
 |---|---|---|
 | `MODE` | `auto-approve` ou `restreint` | le citer dans le rapport ; vérifier qu'il est celui voulu |
 | `ETAT: READY` | réponse complète | recette |
+| `AVANCEMENT: n/m, prochaine : …` | cases cochées dans `NNN-todo.md` ; absente sans liste | à citer à l'utilisateur ; une case cochée reste à vérifier |
 | `ETAT: INCOMPLET` | réponse sans marqueur | brief suivant (nouveau numéro) |
 | `ETAT: ABSENT` | pas de réponse | lire `ISSUE`, puis la fin de stderr |
 | `ISSUE: finished (code 0)` | tour terminé | ne dit pas que le travail est juste |

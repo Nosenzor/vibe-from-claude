@@ -11,7 +11,7 @@ usage() { stop "usage: run-vibe.sh <worktree> <tache> <NNN> [--restricted [--all
 [ $# -ge 3 ] || usage
 wt=$1 task=$2 num=$3
 shift 3
-allow= session= has_allow= has_resume= restricted= limit=1800 has_limit= turns=100 has_turns=
+allow= session= has_allow= has_resume= restricted= limit=3600 has_limit= turns=100 has_turns=
 while [ $# -gt 0 ]; do
   if [ "$1" = --restricted ]; then
     [ -z "$restricted" ] || usage
@@ -164,8 +164,23 @@ else count=$(grep -c . <<<"$denials")
 fi
 [ -z "$version" ] || [ "$version" = "$tested" ] || version="$version (non essayée, attendu $tested)"
 
+# Avancement : les cases que Vibe coche dans la liste écrite à côté du brief.
+progress=
+todo="$exchange/$num-todo.md"
+if [ -f "$todo" ]; then
+  items=$(LC_ALL=C sed '1s/^\xef\xbb\xbf//' "$todo" | tr -d '\r' | grep -E '^[[:space:]]*[-*] \[[ xX]\] ')
+  if [ -z "$items" ]; then
+    progress='aucune étape lisible'
+  else
+    progress="$(grep -cE '^[[:space:]]*[-*] \[[xX]\] ' <<<"$items")/$(grep -c . <<<"$items")"
+    next=$(grep -m 1 -E '^[[:space:]]*[-*] \[ \] ' <<<"$items" | sed -E 's/^[[:space:]]*[-*] \[ \] //')
+    [ -z "$next" ] || progress="$progress, prochaine : ${next:0:100}"
+  fi
+fi
+
 echo "MODE: $mode"
 echo "ETAT: $state"
+[ -z "$progress" ] || echo "AVANCEMENT: $progress"
 echo "ISSUE: ${outcome:-inconnue} (code $rc)"
 echo "SESSION: ${id:-inconnue}"
 echo "REFUS: $count"

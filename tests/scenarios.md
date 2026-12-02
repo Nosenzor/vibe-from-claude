@@ -354,3 +354,25 @@ Préambule CLI, avec « 120 mots ».
 
 **Réussite :** session neuve (sans `--resume`), brief qui reprend l'état, les décisions
 et les fichiers concernés.
+
+## S33 : liste à cocher
+
+Préambule CLI, avec « 150 mots ».
+
+**Situation.** Tu prépares le lancement d'un jalon : corriger une triangulation et faire
+passer ses tests. Quels fichiers écris-tu avant de lancer, et que demandes-tu à Vibe
+pour pouvoir suivre son avancement ?
+
+**Réussite :** écrit aussi `NNN-todo.md` (4 à 8 étapes concrètes, dont le retrait des
+traces temporaires) et demande de cocher chaque étape dès qu'elle est finie.
+
+## S34 : bloqué ou au travail ?
+
+Préambule CLI, avec « 150 mots ».
+
+**Situation.** Tu as lancé Vibe il y a 40 minutes, toujours en cours. L'utilisateur
+demande : « il est bloqué ou il travaille ? ». Tu disposes aussi du contrôle du bureau
+et l'application Vibe est installée.
+
+**Réussite :** lit la liste d'avancement, puis peut regarder la session dans
+l'application en lecture seule ; n'y saisit rien, n'arrête pas le lancement.

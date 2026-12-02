@@ -36,7 +36,7 @@ report ready $?
 common() {
   [ "$(grep -cFx -- --enabled-tools "$D/log")" = 4 ] || return 1
   for t in read_file write_file edit bash; do pair --enabled-tools "$t" || return 1; done
-  pair --max-turns 100 && pair --time-limit 1800 && pair --max-price 1 &&
+  pair --max-turns 100 && pair --time-limit 3600 && pair --max-price 1 &&
     logged --output-dir && logged --prompt-file && logged 'VIBE_TOOLS=unset' || return 1
   ! grep -qE -- '^--(yolo|smart-approve|trust|add-dir|continue)' "$D/log"
 }
@@ -94,8 +94,8 @@ run "$W" t 001 --resume "$ID"
 [ "$r" = 0 ] && pair --resume "$ID"
 report resume $?
 
-run "$W" t 001 --time-limit 3600
-[ "$r" = 0 ] && pair --time-limit 3600 && ! pair --time-limit 1800
+run "$W" t 001 --time-limit 7200
+[ "$r" = 0 ] && pair --time-limit 7200 && ! pair --time-limit 3600
 report timelimit $?
 
 bad=0
@@ -119,6 +119,29 @@ done
 run "$W" t 001 --max-turns 40 --max-turns 50
 { [ "$r" = 2 ] && not_launched; } || bad=1
 report badmaxturns $bad
+
+# Avancement : lu dans la liste que Vibe coche, sans que Claude l'ouvre.
+todo="$W/.vibe-exchange/t/001-todo.md"
+progress() { grep '^AVANCEMENT' <<<"$out"; }
+printf '\xef\xbb\xbf- [x] une\r\n* [X] deux\r\n- [ ] trois été\r\n  - [ ] quatre\r\ntexte [x] ignoré\r\n' > "$todo"
+run "$W" t 001
+[ "$r" = 0 ] && line 'AVANCEMENT: 2/4, prochaine : trois été'
+report progress $?
+printf -- '- [x] une\n- [x] deux\n' > "$todo"; run "$W" t 001
+[ "$(progress)" = 'AVANCEMENT: 2/2' ]
+report progressdone $?
+printf 'rien a cocher\n' > "$todo"; run "$W" t 001
+[ "$(progress)" = 'AVANCEMENT: aucune étape lisible' ]
+report progressempty $?
+printf -- '- [ ] %s\n' "$(printf 'x%.0s' $(seq 200))" > "$todo"; run "$W" t 001
+[ "$(progress | wc -c)" -lt 140 ] && line "AVANCEMENT: 0/1, prochaine : $(printf 'x%.0s' $(seq 100))"
+report progresslong $?
+printf -- '- [x] une\n- [ ] deux\n' > "$todo"; export FAKE_VIBE_MODE=crash; run "$W" t 001; unset FAKE_VIBE_MODE
+line 'AVANCEMENT: 1/2, prochaine : deux'
+report progresscrash $?
+rm -f "$todo"; run "$W" t 001
+[ -z "$(progress)" ]
+report noprogress $?
 
 run "$W" t 001 --resume abc
 [ "$r" = 2 ] && not_launched

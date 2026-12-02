@@ -92,7 +92,8 @@ suivre la session. Selon la demande, il joue une partie ou la totalité du cycle
 Les échanges passent par des fichiers `.vibe-exchange/<tâche>/`, exclus de git. Vibe
 travaille dans un worktree voisin, sur une branche `vibe/<tâche>` ; si c'est
 impossible, dans le worktree de votre session. Par la ligne de commande, chaque
-lancement s'arrête à 100 tours ou 30 minutes (réglables), ou à 1 dollar.
+lancement s'arrête à 100 tours ou 60 minutes (réglables), ou à 1 dollar. Vibe coche au fil
+de l'eau une liste d'étapes, et sa session se suit en direct dans l'application Vibe.
 
 ## Ce qui est établi, et ce qui ne l'est pas
 

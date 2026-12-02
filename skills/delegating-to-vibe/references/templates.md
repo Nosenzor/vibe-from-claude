@@ -36,6 +36,12 @@ avec la raison>
 ## Critères de fin
 - <critère vérifiable, avec la commande qui le vérifie>
 
+## Suivi
+<réalisation et correction> La liste `.vibe-exchange/<tache>/<NNN>-todo.md` détaille les
+étapes. Dès qu'une étape est finie, et avant de commencer la suivante, coche-la (`[x]`)
+et ajoute dessous une ligne de résultat ou de blocage. Ne la reformule pas et ne coche
+que ce qui est fait.
+
 ## Réponse attendue
 Écris ta réponse dans `.vibe-exchange/<tache>/<NNN>-reply.md`, avec les sections
 ci-dessous. Écris ce fichier en dernier, même si tu n'as pas fini ou si tu as
@@ -46,11 +52,22 @@ VIBE-REPLY-END
 Après avoir écrit ce fichier, ne lance plus aucune commande ni aucun outil.
 
 <réalisation et correction : « Dès que les tests de ce jalon passent, écris la
-réponse et arrête-toi : n'améliore rien après. » Par la CLI, ajoute : « Écris un
-brouillon de cette réponse dès ton premier fichier terminé et mets-le à jour à chaque
-étape, pour que ton arrêt au plafond laisse une réponse. »>
+réponse et arrête-toi : n'améliore rien après. »>
 
 <sections selon la phase>
+```
+
+## Liste d'avancement (`NNN-todo.md`)
+
+Des étapes que l'on peut constater, pas des intentions. La réponse n'y figure pas : son
+fichier la signale, et Vibe ne doit plus rien faire après l'avoir écrite.
+
+```markdown
+# <NNN> : avancement
+- [ ] Reproduire l'échec avec `<commande>`
+- [ ] <changement précis, dans quel fichier>
+- [ ] Faire passer `<commande de test du jalon>`
+- [ ] Retirer les traces temporaires
 ```
 
 ## Ligne sur les commandes
