@@ -44,7 +44,8 @@ l'utilisateur, sans contourner la politique.
 | `ISSUE: finished (code 0)` | tour terminé | ne dit pas que le travail est juste |
 | `ISSUE: … (code 3)` | plafond atteint (`turn_limit`, `deadline`, `price_limit`) ou arrêt | le dire à l'utilisateur ; travail partiel ; ne pas contourner le plafond |
 | `ISSUE: …` en code 1 | usage ou configuration, par exemple CLI non connectée | rapporter ; la connexion (`vibe --setup`) revient à l'utilisateur |
-| `ISSUE: …` en code 2 | panne du service | un nouvel essai, puis prévenir |
+| `Error: Session is already open` (fin de stderr) | session verrouillée ; l'application Vibe la tient peut-être | ni nouvel essai avec `--resume`, ni verrou supprimé, ni processus arrêté : session neuve avec un brief complet, et le dire à l'utilisateur |
+| `ISSUE: …` en code 2, autre message | panne du service | un nouvel essai, puis prévenir |
 | `SESSION` | identifiant | à passer à `--resume` |
 | `REFUS: n` | actions refusées par la CLI | chaque ligne nomme l'outil, pas la commande : celle-ci se lit dans « Points non faits », à titre de déclaration |
 | `REFUS: inconnu` | aucun journal lisible | ne vaut pas zéro |
@@ -61,6 +62,10 @@ qu'elle soit. L'historique repart à chaque lancement : la consommation de Vibe
 grossit avec la session. Ne change pas de mode sur une session reprise : à l'essai,
 une session auto-approve reprise avec `--restricted` s'est vu refuser jusqu'à
 l'écriture de sa réponse.
+
+Les sessions de la CLI apparaissent à l'application Vibe, qui verrouille celles qu'elle
+ouvre. Constaté une fois (déduction) : après deux jalons réussis, la reprise échouait
+sur `Session is already open` alors qu'aucun processus de la CLI ne tournait.
 
 ## La commande ouverte (mode protégé)
 
