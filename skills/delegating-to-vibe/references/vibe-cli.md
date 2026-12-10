@@ -1,6 +1,7 @@
 # Par la CLI Vibe
 
-Essayée les 2026-12-01 et 02 sous Windows 11, Vibe CLI 3.2.0. macOS : non vérifié.
+Essayée les 2026-12-01 et 02 sous Windows 11, et le 2026-12-10 sous macOS (bash 3.2),
+Vibe CLI 3.2.0.
 
 ## Lancer
 
@@ -93,9 +94,11 @@ En auto-approve, tout : lecture, écriture et commandes, y compris hors du workt
 avec les droits de l'utilisateur. Ce qui suit vaut pour le mode protégé.
 
 - Lire et écrire dans le worktree, et les commandes de lecture que Vibe autorise de
-  lui-même.
-- La liste autorisée de la configuration de l'utilisateur (`~/.vibe/config.toml`) :
-  ne la modifie pas.
+  lui-même (`ls`, `cat`, `grep`, `git status`…), sur les fichiers du worktree.
+- Les autorisations de `~/.vibe/config.toml` (commandes et chemins accordés au fil des
+  sessions) **ne s'appliquent pas** : le script les remplace pour ce lancement, sans
+  toucher au fichier. Constaté avant cela : une liste contenant `rm` et `python3` les
+  laissait passer en mode protégé.
 - Le reste de cette configuration et de `~/.vibe/.env` s'applique aussi. Le script,
   lui, retire les variables `VIBE_*` héritées du shell (sauf `VIBE_HOME`) et
   en mode protégé, désactive l'approbation automatique, même si la configuration
