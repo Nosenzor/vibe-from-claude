@@ -37,10 +37,21 @@ common() {
   [ "$(grep -cFx -- --enabled-tools "$D/log")" = 4 ] || return 1
   for t in read_file write_file edit bash; do pair --enabled-tools "$t" || return 1; done
   pair --max-turns 100 && pair --time-limit 3600 && pair --max-price 1 &&
-    logged --output-dir && logged --prompt-file && logged 'VIBE_TOOLS=unset' || return 1
+    logged --output-dir && logged --prompt-file || return 1
   ! grep -qE -- '^--(yolo|smart-approve|trust|add-dir|continue)' "$D/log"
 }
-common && logged --auto-approve && ! logged --approval-policy; report flags $?
+common && logged --auto-approve && ! logged --approval-policy && logged 'VIBE_TOOLS=unset'
+report flags $?
+
+# En mode restreint, chaque liste est redéfinie : la configuration de l'utilisateur ne
+# rouvre rien. Restent les commandes de lecture d'origine de Vibe, et la commande ouverte.
+posix='"cd","echo","git diff","git log","git status","tree","whoami","basename","cat","comm","cut","date","diff","dirname","du","file","find","fmt","fold","grep","head","join","jq","less","ls","md5sum","more","nl","od","paste","pwd","readlink","sha1sum","sha256sum","shasum","sort","stat","sum","tac","tail","tr","uname","uniq","wc","which"'
+windows='"cd","echo","git diff","git log","git status","tree","whoami","dir","findstr","more","type","ver","where"'
+tools() { # ajout à la liste du terminal, vide ou précédé d'une virgule
+  p="{\"permission\":\"ask\",\"allowlist\":[$posix$1]}"
+  w="{\"permission\":\"ask\",\"allowlist\":[$windows$1]}" none='{"allowlist":[]}'
+  echo "VIBE_TOOLS={\"bash\":$p,\"powershell\":$w,\"git_bash\":$p,\"read_file\":$none,\"write_file\":$none,\"edit\":$none}"
+}
 
 j=$(sed -n 's/^JOURNAUX: //p' <<<"$out")
 wm=$(cygpath -m "$W" 2>/dev/null || echo "$W")
@@ -49,7 +60,7 @@ report journaux $?
 
 run "$W" t 001 --restricted
 [ "$r" = 0 ] && line 'MODE: restreint' && common && pair --approval-policy accept-edits &&
-  ! logged --auto-approve
+  ! logged --auto-approve && logged "$(tools '')"
 report restricted $?
 
 run "$W" t 001 --allow 'make test'
@@ -61,8 +72,7 @@ run "$W" t 001 --restricted --restricted
 report tworestricted $?
 
 run "$W" t 001 --restricted --allow 'python -m unittest'
-a='{"allowlist_extra":["python -m unittest"]}'
-[ "$r" = 0 ] && logged "VIBE_TOOLS={\"bash\":$a,\"powershell\":$a,\"git_bash\":$a}"
+[ "$r" = 0 ] && logged "$(tools ',"python -m unittest"')"
 report allow $?
 
 export VIBE_TOOLS=x VIBE_TOOLS__BASH__ALLOWLIST=y

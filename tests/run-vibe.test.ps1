@@ -69,11 +69,23 @@ $j = @($out -like 'JOURNAUX: *') | ForEach-Object { $_.Substring(10) } | Select-
 Write-Case 'journaux' ([bool]$j -and (Test-Path -LiteralPath (Join-Path $j 'export.json')) -and
     -not $j.StartsWith($W))
 
+# En mode restreint, chaque liste est redefinie : la configuration de l'utilisateur ne
+# rouvre rien. Restent les commandes de lecture d'origine de Vibe, et la commande ouverte.
+$posix = '"cd","echo","git diff","git log","git status","tree","whoami","basename","cat","comm","cut","date","diff","dirname","du","file","find","fmt","fold","grep","head","join","jq","less","ls","md5sum","more","nl","od","paste","pwd","readlink","sha1sum","sha256sum","shasum","sort","stat","sum","tac","tail","tr","uname","uniq","wc","which"'
+$windows = '"cd","echo","git diff","git log","git status","tree","whoami","dir","findstr","more","type","ver","where"'
+function Get-Tools([string]$Opened) {
+    $p = '{"permission":"ask","allowlist":[' + $posix + $Opened + ']}'
+    $w = '{"permission":"ask","allowlist":[' + $windows + $Opened + ']}'
+    $none = '{"allowlist":[]}'
+    'VIBE_TOOLS={"bash":' + $w + ',"powershell":' + $w + ',"git_bash":' + $p +
+        ',"read_file":' + $none + ',"write_file":' + $none + ',"edit":' + $none + '}'
+}
+
 Invoke-Run ($Base + @('-Restricted'))
 $l = Get-Log
 Write-Case 'restricted' ($r -eq 0 -and (Test-Line 'MODE: restreint') -and
     (Test-Pair '--approval-policy' 'accept-edits') -and -not ($l -ccontains '--auto-approve') -and
-    @($l -ceq '--enabled-tools').Count -eq 4)
+    @($l -ceq '--enabled-tools').Count -eq 4 -and ($l -ccontains (Get-Tools '')))
 
 Invoke-Run ($Base + @('-Allow', 'make test'))
 Write-Case 'allowdefault' ($r -eq 2 -and (Test-NotLaunched) -and $err.Contains('-Restricted'))
@@ -82,8 +94,7 @@ Invoke-Run ($Base + @('-Restricted', '-Restricted'))
 Write-Case 'tworestricted' ($r -eq 2 -and (Test-NotLaunched))
 
 Invoke-Run ($Base + @('-Restricted', '-Allow', 'python -m unittest'))
-$a = '{"allowlist_extra":["python -m unittest"]}'
-Write-Case 'allow' ($r -eq 0 -and ((Get-Log) -ccontains "VIBE_TOOLS={`"bash`":$a,`"powershell`":$a,`"git_bash`":$a}"))
+Write-Case 'allow' ($r -eq 0 -and ((Get-Log) -ccontains (Get-Tools ',"python -m unittest"')))
 
 $env:VIBE_TOOLS = 'x'; $env:VIBE_TOOLS__BASH__ALLOWLIST = 'y'
 Invoke-Run $Base

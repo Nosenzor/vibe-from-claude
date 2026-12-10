@@ -156,9 +156,18 @@ try {
     } else {
         $env:VIBE_ENABLE_AUTO_APPROVE = 'true'
     }
-    if ($null -ne $allow) {
-        $one = '{"allowlist_extra":["' + $allow + '"]}'
-        $env:VIBE_TOOLS = '{"bash":' + $one + ',"powershell":' + $one + ',"git_bash":' + $one + '}'
+    if ($restricted) {
+        # config.toml peut déjà autoriser « rm » ou « python3 », et écrire ailleurs. Définir
+        # « allowlist » écarte aussi son « allowlist_extra », qu'une liste ajoutée ne ferait
+        # que compléter. On redonne donc la liste de lecture d'origine de Vibe 3.2.0.
+        $posix = '"cd","echo","git diff","git log","git status","tree","whoami","basename","cat","comm","cut","date","diff","dirname","du","file","find","fmt","fold","grep","head","join","jq","less","ls","md5sum","more","nl","od","paste","pwd","readlink","sha1sum","sha256sum","shasum","sort","stat","sum","tac","tail","tr","uname","uniq","wc","which"'
+        $windows = '"cd","echo","git diff","git log","git status","tree","whoami","dir","findstr","more","type","ver","where"'
+        if ($null -ne $allow) { $posix += ',"' + $allow + '"'; $windows += ',"' + $allow + '"' }
+        $open = '{"permission":"ask","allowlist":['
+        $none = '{"allowlist":[]}'
+        $env:VIBE_TOOLS = '{"bash":' + $open + $windows + ']},"powershell":' + $open + $windows +
+            ']},"git_bash":' + $open + $posix + ']},"read_file":' + $none + ',"write_file":' + $none +
+            ',"edit":' + $none + '}'
     }
     # 2>&1 rend chaque ligne de stderr intacte, sans le préfixe d'une redirection 2>.
     & $bin @cli 2>&1 | ForEach-Object {

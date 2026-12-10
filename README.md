@@ -28,6 +28,10 @@ Dans les deux cas, Claude ne fusionne, ne pousse et ne supprime rien sans votre 
 Cela vaut pour ses propres actions : en auto-approve, rien n'empêche techniquement Vibe
 de le faire.
 
+En mode protégé par la ligne de commande, les autorisations accumulées dans
+`~/.vibe/config.toml` sont écartées le temps du lancement : seules restent les commandes
+de lecture de Vibe et la commande ouverte. Par l'application, elles s'appliquent.
+
 Le mode protégé réduit les droits sans isoler Vibe : une commande ouverte exécute du
 code que Vibe a pu écrire, avec vos droits.
 
@@ -55,7 +59,7 @@ New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
 Copy-Item -Recurse -Force .\skills\delegating-to-vibe "$HOME\.claude\skills\"
 ```
 
-macOS (non essayé) :
+macOS :
 
 ```bash
 mkdir -p ~/.claude/skills
@@ -103,7 +107,9 @@ de l'eau une liste d'étapes, et sa session se suit en direct dans l'application
   encore validés par un nouvel essai réel.
 - **L'avis indépendant a été utile** lors de ce même essai : cinq objections de fond,
   vérifiées et acceptées.
-- Essayé sous **Windows 11**. **macOS n'a jamais été essayé.**
+- Essayé sous **Windows 11**. Sous **macOS**, la voie CLI a été essayée (auto-approve,
+  mode protégé, reprise de session) ; la voie application ne l'a pas été. Le script
+  PowerShell n'a pas été rejoué depuis le dernier changement du mode protégé.
 - La délégation par l'application en *Auto Approve* n'a pas été essayée.
 - Les comportements sont vérifiés par des mises en situation, le plus souvent avec un
   seul essai par cas.

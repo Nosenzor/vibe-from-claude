@@ -123,9 +123,17 @@ else
   mode=auto-approve
   approval=(--auto-approve)
 fi
-if [ -n "$has_allow" ]; then
-  one="{\"allowlist_extra\":[\"$allow\"]}"
-  export VIBE_TOOLS="{\"bash\":$one,\"powershell\":$one,\"git_bash\":$one}"
+if [ -n "$restricted" ]; then
+  # config.toml peut déjà autoriser « rm » ou « python3 », et écrire ailleurs. Définir
+  # « allowlist » écarte aussi son « allowlist_extra », qu'une liste ajoutée ne ferait
+  # que compléter. On redonne donc la liste de lecture d'origine de Vibe 3.2.0.
+  posix='"cd","echo","git diff","git log","git status","tree","whoami","basename","cat","comm","cut","date","diff","dirname","du","file","find","fmt","fold","grep","head","join","jq","less","ls","md5sum","more","nl","od","paste","pwd","readlink","sha1sum","sha256sum","shasum","sort","stat","sum","tac","tail","tr","uname","uniq","wc","which"'
+  windows='"cd","echo","git diff","git log","git status","tree","whoami","dir","findstr","more","type","ver","where"'
+  [ -z "$has_allow" ] || posix="$posix,\"$allow\"" windows="$windows,\"$allow\""
+  list() { printf '{"permission":"ask","allowlist":[%s]}' "$1"; }
+  none='{"allowlist":[]}'
+  tools="{\"bash\":$(list "$posix"),\"powershell\":$(list "$windows"),\"git_bash\":$(list "$posix")"
+  export VIBE_TOOLS="$tools,\"read_file\":$none,\"write_file\":$none,\"edit\":$none}"
 fi
 
 args=(--workdir "$wt" --prompt-file "$run/prompt.txt" "${approval[@]}"
